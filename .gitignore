@@ -9,3 +9,5 @@ data/
 out/
 # built Mac app
 macos/build/
+# student IDs: on the exported slides, not in the public repo
+slides/team-ids.json

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duly · Group 41 · MGMT401 final presentation</title>
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root { --ink: #15161a; --muted: #6a6c76; --faint: #a3a5ae; --line: #e8e8ee; --soft: #f6f6f8;
+          --accent: #4f46e5; --accent-soft: #eef0ff; --red: #dc3b3b;
+          --hero: #ea580c; --email: #2563eb; --classroom: #16a34a; --telegram: #0ea5e9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .slide { width: 1920px; height: 1080px; padding: 96px 120px 84px; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; background: #fff; }
+  .slide:last-child { page-break-after: auto; }
+  .n { position: absolute; left: 120px; bottom: 52px; font-size: 20px; color: var(--faint); font-weight: 600; letter-spacing: .02em; }
+  .n b { color: var(--accent); }
+  .tag { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 26px; }
+  h1 { font-size: 76px; line-height: 1.04; letter-spacing: -.035em; margin: 0 0 30px; font-weight: 800; max-width: 1500px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { font-size: 34px; color: var(--muted); line-height: 1.4; max-width: 1350px; margin: 0; }
+  .src { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: var(--soft); font-weight: 700; font-size: 24px; }
+  .src::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; flex: none; }
+  .mark svg { width: 38px; height: 38px; fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  .cols { display: grid; gap: 40px; margin: auto 0; }
+  .card { background: var(--soft); border-radius: 28px; padding: 46px 50px; }
+  .card h3 { margin: 0 0 16px; font-size: 38px; letter-spacing: -.02em; }
+  .card p { margin: 0; font-size: 29px; color: var(--muted); line-height: 1.45; }
+  .big { font-size: 120px; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--accent); }
+  .shot { border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 30px 70px rgba(21, 22, 26, .12); width: 100%; display: block; }
+  table { border-collapse: collapse; width: 100%; font-size: 29px; }
+  th { text-align: left; font-size: 20px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding: 0 0 14px; border-bottom: 2px solid var(--line); }
+  td { padding: 21px 0; border-bottom: 1px solid var(--line); }
+  td.id { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .bar { display: grid; grid-template-columns: 330px 1fr 100px; align-items: center; gap: 24px; font-size: 30px; margin: 0 0 24px; }
+  .bar .t { height: 30px; border-radius: 15px; background: var(--soft); overflow: hidden; }
+  .bar .f { height: 100%; border-radius: 15px; background: var(--c, var(--accent)); }
+  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { font-size: 20px; color: var(--faint); margin-top: 18px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+  .step { border-top: 4px solid var(--accent); padding-top: 22px; }
+  .step b { display: block; font-size: 23px; color: var(--accent); letter-spacing: .1em; margin-bottom: 8px; }
+  .step span { font-size: 34px; font-weight: 650; line-height: 1.28; letter-spacing: -.01em; display: block; }
+  .vs td { font-size: 27px; vertical-align: top; }
+  .vs td:first-child { font-weight: 700; width: 400px; padding-right: 24px; }
+  .yes { color: var(--classroom); font-weight: 800; } .no { color: var(--faint); }
+  .price { font-size: 80px; font-weight: 800; letter-spacing: -.03em; margin: 6px 0 4px; }
+  .price small { font-size: 26px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  ul.clean { list-style: none; padding: 0; margin: 18px 0 0; font-size: 31px; line-height: 1.45; }
+  ul.clean li { padding: 6px 0 6px 34px; position: relative; }
+  ul.clean li::before { content: ""; position: absolute; left: 4px; top: 24px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  table.team td:first-child, table.team th { white-space: nowrap; }
+  table.team td:first-child { padding-right: 36px; }
+  .s3 .step span { font-size: 28px; }
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+  .kpi .card { padding: 40px 42px; }
+  .kpi .v { font-size: 100px; font-weight: 800; letter-spacing: -.04em; color: var(--accent); line-height: 1; margin-bottom: 10px; }
+  .kpi .l { font-size: 27px; color: var(--muted); line-height: 1.35; }
+</style>
+</head>
+<body>
+
+<!-- 1 · team -->
+<section class="slide">
+  <div style="display:flex;align-items:center;gap:22px;margin-bottom:40px">
+    <span class="mark"><svg viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg></span>
+    <span style="font-size:52px;font-weight:800;letter-spacing:-.04em">Duly</span>
+    <span style="margin-left:auto;font-size:22px;font-weight:700;letter-spacing:.14em;color:var(--faint)">MGMT401 ENTREPRENEURSHIP · NEWUU × UZUM · FINAL</span>
+  </div>
+  <h1>Never miss graded work,<br><em>wherever it was announced.</em></h1>
+  <div style="display:grid;grid-template-columns:420px 1fr;gap:80px;margin-top:auto;align-items:end">
+    <div>
+      <div class="tag" style="margin-bottom:10px">Team</div>
+      <div style="font-size:64px;font-weight:800;letter-spacing:-.03em">Group 41</div>
+    </div>
+    <table class="team">
+      <tr><th>Name</th><th>School / programme</th><th style="text-align:right">Student ID</th></tr>
+      <tr><td>Mahmud Nosirov</td><td>Computing / Software Engineering</td><td class="id" data-id="Mahmud Nosirov"></td></tr>
+      <tr><td>Shuxratov Shoxrux</td><td>Computing / Cyber Security</td><td class="id" data-id="Shuxratov Shoxrux"></td></tr>
+      <tr><td>Xajiboyev Shaxzod</td><td>Humanities, Natural &amp; Social Sciences / Economics &amp; Data Science</td><td class="id" data-id="Xajiboyev Shaxzod"></td></tr>
+      <tr><td>Saidmurod Xamidov</td><td>Computing / Software Engineering</td><td class="id" data-id="Saidmurod Xamidov"></td></tr>
+      <tr><td>Sanjar Yusupjonov</td><td>Computing / Software Engineering</td><td class="id" data-id="Sanjar Yusupjonov"></td></tr>
+    </table>
+  </div>
+  <div class="n"><b>01</b> / 10</div>
+</section>
+
+<!-- 2 · problem -->
+<section class="slide">
+  <div class="tag">Problem</div>
+  <h1>Deadlines are announced in five places. <em>Students miss them.</em></h1>
+  <div style="display:grid;grid-template-columns:560px 1fr;gap:110px;margin:auto 0;align-items:end">
+    <div>
+      <div class="big">28 of 36</div>
+      <p class="lead" style="margin-top:22px">NewUU students missed or almost missed a graded deadline this semester</p>
+    </div>
+    <div>
+      <div style="font-size:26px;font-weight:700;margin-bottom:28px">Where was that deadline announced?</div>
+      <div class="bar"><span>Telegram group</span><div class="t"><div class="f" style="width:42%;--c:var(--telegram)"></div></div><b>42%</b></div>
+      <div class="bar"><span>Only said in class</span><div class="t"><div class="f" style="width:42%;--c:var(--faint)"></div></div><b>42%</b></div>
+      <div class="bar"><span>Google Classroom</span><div class="t"><div class="f" style="width:36%;--c:var(--classroom)"></div></div><b>36%</b></div>
+      <div class="bar"><span>Email</span><div class="t"><div class="f" style="width:31%;--c:var(--email)"></div></div><b>31%</b></div>
+      <div class="bar"><span>HeRo LMS</span><div class="t"><div class="f" style="width:25%;--c:var(--hero)"></div></div><b>25%</b></div>
+      <div class="note">Anonymous survey of 36 NewUU students, 1–6 November. Several answers allowed.</div>
+    </div>
+  </div>
+  <div class="n"><b>02</b> / 10</div>
+</section>
+
+<!-- 3 · solution -->
+<section class="slide s3">
+  <div class="tag">Solution · MVP</div>
+  <h1>Duly reads every channel <em>and reminds you.</em></h1>
+  <div style="display:grid;grid-template-columns:600px 1fr;gap:64px;margin:auto 0;align-items:center">
+    <div class="steps" style="grid-template-columns:1fr;gap:26px">
+      <div class="step"><b>1 · CONNECT ONCE</b><span>HeRo, university Gmail, Google Classroom, Telegram</span></div>
+      <div class="step"><b>2 · AI READS</b><span>Gemma 4 finds course, task and deadline in every message, on the student's laptop</span></div>
+      <div class="step"><b>3 · ONE LIST</b><span>The same task announced twice becomes one deadline</span></div>
+      <div class="step"><b>4 · REMINDERS</b><span>3 days, 1 day and 3 hours before, from a Telegram bot</span></div>
+    </div>
+    <img class="shot" src="shot-deadlines.png" alt="Duly deadlines">
+  </div>
+  <div class="n"><b>03</b> / 10 · demo video: 35 seconds, with sound</div>
+</section>
+
+<!-- 4 · value -->
+<section class="slide">
+  <div class="tag">Value proposition</div>
+  <h1>Every deadline in one place, <em>with zero manual entry.</em></h1>
+  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>Nothing to type</h3><p>Today 63% rely on friends and 54% scroll back through chats. Duly reads the channels for them.</p></div>
+    <div class="card"><h3>Never too late</h3><p>A reminder 3 days, 1 day and 3 hours before every deadline, where students already are: Telegram.</p></div>
+    <div class="card"><h3>Private by design</h3><p>The AI runs on the student's own laptop. Messages are never uploaded; logins stay in the laptop's keychain.</p></div>
+  </div>
+  <div class="n"><b>04</b> / 10</div>
+</section>
+
+<!-- 5 · market -->
+<section class="slide">
+  <div class="tag">Market opportunity · why now</div>
+  <h1>207 billion UZS a year, <em>and the timing is right.</em></h1>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;margin:auto 0">
+    <table>
+      <tr><th>Market</th><th>Students</th><th style="text-align:right">Per year</th></tr>
+      <tr><td><b>TAM</b> · Uzbekistan</td><td>1,535,000</td><td class="id">207.2 bn UZS</td></tr>
+      <tr><td><b>SAM</b> · Tashkent</td><td>579,300</td><td class="id">78.2 bn UZS</td></tr>
+      <tr><td><b>SOM</b> · NewUU, year 1</td><td>316 paying</td><td class="id">42.7 m UZS</td></tr>
+      <tr><td colspan="3" class="note" style="border:0">135,000 UZS per student a year (15,000 UZS × 9 months). Students: National Statistics Committee, 2025/26.</td></tr>
+    </table>
+    <div>
+      <div style="font-size:28px;font-weight:700;margin-bottom:6px">Why now</div>
+      <ul class="clean">
+        <li>Small AI models like Gemma 4 now run on a normal laptop: private and free to run</li>
+        <li>Courses moved to Telegram, but HeRo, Classroom and email stayed</li>
+        <li>HeRo also serves other universities (TIU, Narxoz): one integration opens more campuses</li>
+      </ul>
+    </div>
+  </div>
+  <div class="n"><b>05</b> / 10</div>
+</section>
+
+<!-- 6 · business model -->
+<section class="slide">
+  <div class="tag">Business model</div>
+  <h1>Free to start. <em>Premium for every channel.</em></h1>
+  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>Free</h3><div class="price">0 <small>UZS</small></div><p>Google Classroom and email, reminders in the app</p></div>
+    <div class="card" style="background:var(--accent-soft)"><h3 style="color:var(--accent)">Premium</h3><div class="price">15,000 <small>UZS / month</small></div><p>Adds HeRo and Telegram groups and channels, and reminders in Telegram</p></div>
+    <div class="card"><h3>University licence</h3><div class="price">Later</div><p>Paid per student by the university, to reduce late and missing submissions</p></div>
+  </div>
+  <p class="lead" style="font-size:30px;margin-top:44px">The AI runs on the student's device, so each new user adds almost no server cost. 9 of 35 surveyed students already pay for a study app, 5 of them over 150,000 UZS a month.</p>
+  <div class="n"><b>06</b> / 10</div>
+</section>
+
+<!-- 7 · competitors -->
+<section class="slide">
+  <div class="tag">Competitors · our advantage</div>
+  <h1>Others cover one channel, <em>or none.</em></h1>
+  <table class="vs" style="margin:auto 0">
+    <tr><th>Today students use</th><th>What it does well</th><th>Where it fails</th><th style="text-align:center">All channels, automatic</th></tr>
+    <tr><td>Friends, group chat (63%)</td><td>Free and social</td><td>Works only if someone noticed the deadline in time</td><td style="text-align:center" class="no">No</td></tr>
+    <tr><td>Scrolling back through chats (54%)</td><td>Everything is already there</td><td>Slow; deadlines get buried in hundreds of messages</td><td style="text-align:center" class="no">No</td></tr>
+    <tr><td>Calendar, Notion (14%, 6%)</td><td>Organised</td><td>Every deadline must be typed in by hand</td><td style="text-align:center" class="no">No</td></tr>
+    <tr><td>HeRo, Classroom notifications</td><td>Official</td><td>Each shows only its own platform</td><td style="text-align:center" class="no">No</td></tr>
+    <tr style="background:var(--accent-soft)"><td style="padding-left:16px">Duly</td><td>Reads HeRo, email, Classroom and Telegram</td><td>Merges repeats, reminds before each deadline, stays on the laptop</td><td style="text-align:center" class="yes">Yes</td></tr>
+  </table>
+  <div class="n"><b>07</b> / 10</div>
+</section>
+
+<!-- 8 · traction -->
+<section class="slide">
+  <div class="tag">Traction · since the midterm</div>
+  <h1>From survey <em>to a working product.</em></h1>
+  <div class="kpi" style="margin:auto 0">
+    <div class="card"><div class="v">4 / 4</div><div class="l">sources working on a real student account: HeRo, Gmail, Classroom, Telegram</div></div>
+    <div class="card"><div class="v">62</div><div class="l">announcements and lecture files read by Gemma, on the laptop</div></div>
+    <div class="card"><div class="v">13</div><div class="l">deadlines found; 2 announced twice were merged into one</div></div>
+    <div class="card"><div class="v">26 / 35</div><div class="l">surveyed students said they would try Duly; only 1 said no</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px">
+    <div class="card"><h3>What we changed after feedback</h3><p>"No one will give their access" → the AI now runs on the student's laptop, nothing is uploaded. Lecture recordings dropped: poor audio, as a lecturer warned.</p></div>
+    <div class="card"><h3>Next</h3><p>One-week pilot with 10 students on their real accounts, then the Telegram premium plan.</p></div>
+  </div>
+  <div class="n"><b>08</b> / 10</div>
+</section>
+
+<!-- 9 · go-to-market -->
+<section class="slide">
+  <div class="tag">Go-to-market</div>
+  <h1>Start where deadlines are missed: <em>NewUU group chats.</em></h1>
+  <div class="steps" style="margin:auto 0">
+    <div class="step"><b>STEP 1</b><span>NewUU's 1,655 students: class representatives share Duly in course group chats</span></div>
+    <div class="step"><b>STEP 2</b><span>Exam weeks: free users upgrade to Premium for Telegram and HeRo</span></div>
+    <div class="step"><b>STEP 3</b><span>Other universities on HeRo and Classroom, starting in Tashkent</span></div>
+    <div class="step"><b>STEP 4</b><span>University licence: fewer late and missing submissions</span></div>
+  </div>
+  <div class="n"><b>09</b> / 10</div>
+</section>
+
+<!-- 10 · thank you -->
+<section class="slide">
+  <div class="tag">Notes · Q&amp;A</div>
+  <h1>Thank you. <em>Questions?</em></h1>
+  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>Consent</h3><p>Each student connects only their own accounts and can disconnect at any time (Law ZRU-547: consent is the legal ground).</p></div>
+    <div class="card"><h3>Read-only, on the laptop</h3><p>Duly only reads. Gemma 4 runs locally; announcements never leave the device.</p></div>
+    <div class="card"><h3>Built by Group 41</h3><p>Mahmud Nosirov, Shuxratov Shoxrux, Xajiboyev Shaxzod, Saidmurod Xamidov, Sanjar Yusupjonov</p></div>
+  </div>
+  <div class="n"><b>10</b> / 10</div>
+</section>
+
+</body>
+</html>
