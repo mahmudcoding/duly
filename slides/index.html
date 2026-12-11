@@ -6,80 +6,166 @@
 <style>
   @page { size: 1920px 1080px; margin: 0; }
   :root { --ink: #15161a; --muted: #6a6c76; --faint: #a3a5ae; --line: #e8e8ee; --soft: #f6f6f8;
-          --accent: #4f46e5; --accent-soft: #eef0ff; --red: #dc3b3b;
+          --accent: #4f46e5; --accent-2: #a5b4fc; --accent-soft: #eef0ff; --green: #16a34a;
           --hero: #ea580c; --email: #2563eb; --classroom: #16a34a; --telegram: #0ea5e9; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
-  .slide { width: 1920px; height: 1080px; padding: 96px 120px 84px; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; background: #fff; }
+  .slide { width: 1920px; height: 1080px; padding: 92px 120px 84px; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; background: #fff; }
   .slide:last-child { page-break-after: auto; }
-  .n { position: absolute; left: 120px; bottom: 52px; font-size: 20px; color: var(--faint); font-weight: 600; letter-spacing: .02em; }
+  .n { position: absolute; left: 120px; bottom: 48px; font-size: 20px; color: var(--faint); font-weight: 600; }
   .n b { color: var(--accent); }
-  .tag { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 26px; }
-  h1 { font-size: 76px; line-height: 1.04; letter-spacing: -.035em; margin: 0 0 30px; font-weight: 800; max-width: 1500px; }
+  .tag { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 22px; }
+  h1 { font-size: 72px; line-height: 1.05; letter-spacing: -.035em; margin: 0; font-weight: 800; max-width: 1600px; }
   h1 em { font-style: normal; color: var(--accent); }
-  .lead { font-size: 34px; color: var(--muted); line-height: 1.4; max-width: 1350px; margin: 0; }
-  .src { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: var(--soft); font-weight: 700; font-size: 24px; }
-  .src::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
-  .mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; flex: none; }
-  .mark svg { width: 38px; height: 38px; fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-  .cols { display: grid; gap: 40px; margin: auto 0; }
-  .card { background: var(--soft); border-radius: 28px; padding: 46px 50px; }
-  .card h3 { margin: 0 0 16px; font-size: 38px; letter-spacing: -.02em; }
-  .card p { margin: 0; font-size: 29px; color: var(--muted); line-height: 1.45; }
-  .big { font-size: 120px; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--accent); }
-  .shot { border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 30px 70px rgba(21, 22, 26, .12); width: 100%; display: block; }
-  table { border-collapse: collapse; width: 100%; font-size: 29px; }
-  th { text-align: left; font-size: 20px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding: 0 0 14px; border-bottom: 2px solid var(--line); }
-  td { padding: 21px 0; border-bottom: 1px solid var(--line); }
-  td.id { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
-  .bar { display: grid; grid-template-columns: 330px 1fr 100px; align-items: center; gap: 24px; font-size: 30px; margin: 0 0 24px; }
-  .bar .t { height: 30px; border-radius: 15px; background: var(--soft); overflow: hidden; }
-  .bar .f { height: 100%; border-radius: 15px; background: var(--c, var(--accent)); }
-  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
-  .note { font-size: 20px; color: var(--faint); margin-top: 18px; }
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
-  .step { border-top: 4px solid var(--accent); padding-top: 22px; }
-  .step b { display: block; font-size: 23px; color: var(--accent); letter-spacing: .1em; margin-bottom: 8px; }
-  .step span { font-size: 34px; font-weight: 650; line-height: 1.28; letter-spacing: -.01em; display: block; }
-  .vs td { font-size: 27px; vertical-align: top; }
-  .vs td:first-child { font-weight: 700; width: 400px; padding-right: 24px; }
-  .yes { color: var(--classroom); font-weight: 800; } .no { color: var(--faint); }
-  .price { font-size: 80px; font-weight: 800; letter-spacing: -.03em; margin: 6px 0 4px; }
-  .price small { font-size: 26px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
-  ul.clean { list-style: none; padding: 0; margin: 18px 0 0; font-size: 31px; line-height: 1.45; }
-  ul.clean li { padding: 6px 0 6px 34px; position: relative; }
-  ul.clean li::before { content: ""; position: absolute; left: 4px; top: 24px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
-  table.team td:first-child, table.team th { white-space: nowrap; }
-  table.team td:first-child { padding-right: 36px; }
-  .s3 .step span { font-size: 28px; }
-  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
-  .kpi .card { padding: 40px 42px; }
-  .kpi .v { font-size: 100px; font-weight: 800; letter-spacing: -.04em; color: var(--accent); line-height: 1; margin-bottom: 10px; }
-  .kpi .l { font-size: 27px; color: var(--muted); line-height: 1.35; }
+  .body { flex: 1; display: flex; align-items: center; min-height: 0; }
+  .note { font-size: 20px; color: var(--faint); }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; flex: none; color: #fff; font-size: 38px; }
+  .logo { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 32px; background: var(--c); flex: none; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--c); flex: none; }
+  .arrow { color: var(--accent-2); font-size: 56px; display: grid; place-items: center; }
+
+  /* team */
+  table.team { border-collapse: collapse; font-size: 30px; }
+  table.team th { text-align: left; font-size: 19px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding: 0 56px 14px 0; border-bottom: 2px solid var(--line); }
+  table.team td { padding: 18px 56px 18px 0; border-bottom: 1px solid var(--line); }
+  table.team td.id { font-variant-numeric: tabular-nums; font-weight: 700; padding-right: 0; text-align: right; }
+  table.team th:last-child { padding-right: 0; text-align: right; }
+  table.team td.p { color: var(--muted); }
+
+  /* problem: hero number and bars */
+  .hero-num { font-size: 210px; font-weight: 800; letter-spacing: -.06em; line-height: .9; color: var(--accent); }
+  .hero-num small { font-size: 96px; color: var(--accent-2); }
+  .hero-cap { font-size: 38px; font-weight: 650; margin-top: 26px; line-height: 1.2; max-width: 520px; }
+  .bars { display: flex; flex-direction: column; gap: 26px; width: 100%; }
+  .bars .q { font-size: 30px; font-weight: 700; margin-bottom: 6px; }
+  .hb { display: grid; grid-template-columns: 340px 1fr; align-items: center; gap: 28px; }
+  .hb .lab { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; }
+  .hb .track { display: flex; align-items: center; gap: 20px; }
+  .hb .fill { height: 46px; border-radius: 0 6px 6px 0; background: var(--accent); }
+  .hb .v { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* solution flow */
+  .flow { display: grid; grid-template-columns: 250px 64px 250px 64px 1fr 64px 360px; align-items: center; width: 100%; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .stage .cap { font-size: 30px; font-weight: 750; text-align: center; line-height: 1.15; }
+  .stage .cap small { display: block; font-size: 22px; color: var(--muted); font-weight: 550; margin-top: 6px; }
+  .srcgrid { display: grid; grid-template-columns: 72px 72px; gap: 16px; }
+  .chip { width: 190px; height: 190px; border-radius: 44px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 110px; }
+  .shot { border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(21, 22, 26, .12); width: 100%; display: block; }
+  .bubble { background: #fff; border: 1px solid var(--line); border-radius: 26px 26px 26px 8px; padding: 24px 28px; box-shadow: 0 24px 60px rgba(21, 22, 26, .10); font-size: 27px; line-height: 1.45; width: 100%; white-space: nowrap; }
+  .bubble .who { display: flex; align-items: center; gap: 12px; font-weight: 750; font-size: 22px; margin-bottom: 12px; }
+  .bubble .who .mark { width: 38px; height: 38px; border-radius: 11px; font-size: 22px; }
+  .bubble b { color: #dc3b3b; }
+  .bubble a { color: var(--accent); font-weight: 650; }
+
+  /* tiles */
+  .tiles { display: grid; gap: 32px; width: 100%; }
+  .tile { background: var(--soft); border-radius: 32px; padding: 52px 48px; display: flex; flex-direction: column; gap: 18px; }
+  .tile .ic { width: 96px; height: 96px; border-radius: 26px; background: #fff; color: var(--accent); display: grid; place-items: center; font-size: 54px; }
+  .tile .big { font-size: 46px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .tile .small { font-size: 27px; color: var(--muted); line-height: 1.35; }
+  .tiles.value .tile { padding: 72px 60px 80px; gap: 26px; }
+  .tiles.value .ic { width: 140px; height: 140px; border-radius: 38px; font-size: 76px; margin-bottom: 18px; }
+  .tiles.value .big { font-size: 58px; }
+  .tiles.value .small { font-size: 32px; }
+  .kpi .v { font-size: 96px; font-weight: 800; letter-spacing: -.05em; color: var(--accent); line-height: 1; white-space: nowrap; }
+  .kpi .l { font-size: 28px; color: var(--muted); line-height: 1.3; font-weight: 550; }
+
+  /* market */
+  .funnel { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .tier { border-radius: 26px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; padding: 30px 40px; }
+  .tier .k { font-size: 26px; font-weight: 800; letter-spacing: .08em; }
+  .tier .w { font-size: 25px; font-weight: 550; opacity: .85; }
+  .tier .m { font-size: 46px; font-weight: 800; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tier .m small { font-size: 24px; font-weight: 600; opacity: .8; }
+  .why { display: flex; flex-direction: column; gap: 28px; }
+  .why .row { display: flex; align-items: center; gap: 24px; font-size: 32px; font-weight: 650; line-height: 1.2; }
+  .why .ic { width: 76px; height: 76px; border-radius: 22px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 40px; flex: none; }
+
+  /* plans */
+  .plan { border-radius: 32px; padding: 56px 60px; background: var(--soft); display: flex; flex-direction: column; gap: 30px; justify-content: center; }
+  .plan.pro { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); }
+  .plan .name { font-size: 34px; font-weight: 800; }
+  .plan.pro .name { color: var(--accent); }
+  .plan .price { font-size: 84px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .plan .price small { font-size: 26px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .feat { display: flex; flex-direction: column; gap: 20px; margin-top: 10px; }
+  .feat span { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; }
+  .feat .no { color: var(--faint); }
+  .yes-ic { color: var(--green); font-size: 36px; }
+  .no-ic { color: #c9cad2; font-size: 36px; }
+
+  /* matrix */
+  table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 30px; }
+  table.mx th { font-size: 22px; color: var(--muted); font-weight: 700; padding: 0 0 22px; text-align: center; letter-spacing: .02em; }
+  table.mx th:first-child { text-align: left; }
+  table.mx td { padding: 22px 0; border-top: 1px solid var(--line); text-align: center; }
+  table.mx td:first-child { text-align: left; font-weight: 650; }
+  table.mx td:first-child small { color: var(--faint); font-weight: 600; font-size: 24px; margin-left: 10px; }
+  table.mx td .yes-ic, table.mx td .no-ic { font-size: 44px; vertical-align: middle; }
+  table.mx tr.us td { background: var(--accent-soft); border-top: 0; }
+  table.mx tr.us td:first-child { border-radius: 22px 0 0 22px; padding-left: 26px; color: var(--accent); font-weight: 800; }
+  table.mx tr.us td:last-child { border-radius: 0 22px 22px 0; }
+  table.mx .part { font-size: 24px; color: var(--muted); font-weight: 650; }
+
+  /* timeline and steps */
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; margin-top: 56px; }
+  .timeline::before { content: ""; position: absolute; left: 14px; right: 14px; top: 13px; height: 4px; background: var(--line); border-radius: 2px; }
+  .ev { position: relative; padding-top: 50px; padding-right: 28px; }
+  .ev::before { content: ""; position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 7px #fff; }
+  .ev.next::before { background: #fff; box-shadow: 0 0 0 7px #fff, inset 0 0 0 5px var(--accent); }
+  .ev b { display: block; font-size: 22px; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; }
+  .ev span { font-size: 29px; font-weight: 650; line-height: 1.25; }
+  .path { display: grid; grid-template-columns: 1fr 80px 1fr 80px 1fr; align-items: stretch; width: 100%; }
+  .path .arrow { font-size: 64px; }
+  .stepc { background: var(--soft); border-radius: 32px; padding: 64px 52px 72px; display: flex; flex-direction: column; gap: 26px; }
+  .stepc .num { font-size: 24px; font-weight: 800; letter-spacing: .12em; color: var(--accent); }
+  .stepc .ic { width: 124px; height: 124px; border-radius: 34px; background: #fff; color: var(--accent); display: grid; place-items: center; font-size: 68px; margin: 6px 0 10px; }
+  .stepc .big { font-size: 50px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .stepc .small { font-size: 30px; color: var(--muted); font-weight: 550; line-height: 1.3; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-pen-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L17 9M13 13l-6 6-4 1 1-4 6-6"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/><path d="M10 9.5h4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-uni" viewBox="0 0 24 24"><path d="M2 10 12 4l10 6"/><path d="M5 10v9M19 10v9M9.5 10v9M14.5 10v9M3 21h18"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  </defs>
+</svg>
 
 <!-- 1 · team -->
 <section class="slide">
-  <div style="display:flex;align-items:center;gap:22px;margin-bottom:40px">
-    <span class="mark"><svg viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg></span>
+  <div style="display:flex;align-items:center;gap:22px">
+    <span class="mark"><svg class="i"><use href="#i-mark"/></svg></span>
     <span style="font-size:52px;font-weight:800;letter-spacing:-.04em">Duly</span>
     <span style="margin-left:auto;font-size:22px;font-weight:700;letter-spacing:.14em;color:var(--faint)">MGMT401 ENTREPRENEURSHIP · NEWUU × UZUM · FINAL</span>
   </div>
-  <h1>Never miss graded work,<br><em>wherever it was announced.</em></h1>
-  <div style="display:grid;grid-template-columns:420px 1fr;gap:80px;margin-top:auto;align-items:end">
+  <h1 style="font-size:92px;margin-top:84px">Never miss graded work,<br><em>wherever it was announced.</em></h1>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto">
     <div>
-      <div class="tag" style="margin-bottom:10px">Team</div>
+      <div class="tag" style="margin-bottom:8px">Team</div>
       <div style="font-size:64px;font-weight:800;letter-spacing:-.03em">Group 41</div>
     </div>
     <table class="team">
-      <tr><th>Name</th><th>School / programme</th><th style="text-align:right">Student ID</th></tr>
-      <tr><td>Mahmud Nosirov</td><td>Computing / Software Engineering</td><td class="id" data-id="Mahmud Nosirov"></td></tr>
-      <tr><td>Shuxratov Shoxrux</td><td>Computing / Cyber Security</td><td class="id" data-id="Shuxratov Shoxrux"></td></tr>
-      <tr><td>Xajiboyev Shaxzod</td><td>Humanities, Natural &amp; Social Sciences / Economics &amp; Data Science</td><td class="id" data-id="Xajiboyev Shaxzod"></td></tr>
-      <tr><td>Saidmurod Xamidov</td><td>Computing / Software Engineering</td><td class="id" data-id="Saidmurod Xamidov"></td></tr>
-      <tr><td>Sanjar Yusupjonov</td><td>Computing / Software Engineering</td><td class="id" data-id="Sanjar Yusupjonov"></td></tr>
+      <tr><th>Name</th><th>Programme</th><th>Student ID</th></tr>
+      <tr><td>Mahmud Nosirov</td><td class="p">Software Engineering</td><td class="id" data-id="Mahmud Nosirov"></td></tr>
+      <tr><td>Shuxratov Shoxrux</td><td class="p">Cyber Security</td><td class="id" data-id="Shuxratov Shoxrux"></td></tr>
+      <tr><td>Xajiboyev Shaxzod</td><td class="p">Economics &amp; Data Science</td><td class="id" data-id="Xajiboyev Shaxzod"></td></tr>
+      <tr><td>Saidmurod Xamidov</td><td class="p">Software Engineering</td><td class="id" data-id="Saidmurod Xamidov"></td></tr>
+      <tr><td>Sanjar Yusupjonov</td><td class="p">Software Engineering</td><td class="id" data-id="Sanjar Yusupjonov"></td></tr>
     </table>
   </div>
   <div class="n"><b>01</b> / 10</div>
@@ -88,49 +174,71 @@
 <!-- 2 · problem -->
 <section class="slide">
   <div class="tag">Problem</div>
-  <h1>Deadlines are announced in five places. <em>Students miss them.</em></h1>
-  <div style="display:grid;grid-template-columns:560px 1fr;gap:110px;margin:auto 0;align-items:end">
-    <div>
-      <div class="big">28 of 36</div>
-      <p class="lead" style="margin-top:22px">NewUU students missed or almost missed a graded deadline this semester</p>
+  <h1>Deadlines hide in five places. <em>Students miss them.</em></h1>
+  <div class="body" style="gap:130px">
+    <div style="flex:none">
+      <div class="hero-num">28<small> / 36</small></div>
+      <div class="hero-cap">students missed or nearly missed a deadline</div>
     </div>
-    <div>
-      <div style="font-size:26px;font-weight:700;margin-bottom:28px">Where was that deadline announced?</div>
-      <div class="bar"><span>Telegram group</span><div class="t"><div class="f" style="width:42%;--c:var(--telegram)"></div></div><b>42%</b></div>
-      <div class="bar"><span>Only said in class</span><div class="t"><div class="f" style="width:42%;--c:var(--faint)"></div></div><b>42%</b></div>
-      <div class="bar"><span>Google Classroom</span><div class="t"><div class="f" style="width:36%;--c:var(--classroom)"></div></div><b>36%</b></div>
-      <div class="bar"><span>Email</span><div class="t"><div class="f" style="width:31%;--c:var(--email)"></div></div><b>31%</b></div>
-      <div class="bar"><span>HeRo LMS</span><div class="t"><div class="f" style="width:25%;--c:var(--hero)"></div></div><b>25%</b></div>
-      <div class="note">Anonymous survey of 36 NewUU students, 1–6 November. Several answers allowed.</div>
+    <div class="bars">
+      <div class="q">Where was it announced?</div>
+      <div class="hb"><div class="lab"><span class="dot" style="--c:var(--telegram)"></span>Telegram group</div><div class="track"><div class="fill" style="width:calc(42% * 1.9)"></div><span class="v">42%</span></div></div>
+      <div class="hb"><div class="lab"><span class="dot" style="--c:var(--faint)"></span>Only said in class</div><div class="track"><div class="fill" style="width:calc(42% * 1.9)"></div><span class="v">42%</span></div></div>
+      <div class="hb"><div class="lab"><span class="dot" style="--c:var(--classroom)"></span>Google Classroom</div><div class="track"><div class="fill" style="width:calc(36% * 1.9)"></div><span class="v">36%</span></div></div>
+      <div class="hb"><div class="lab"><span class="dot" style="--c:var(--email)"></span>Email</div><div class="track"><div class="fill" style="width:calc(31% * 1.9)"></div><span class="v">31%</span></div></div>
+      <div class="hb"><div class="lab"><span class="dot" style="--c:var(--hero)"></span>HeRo LMS</div><div class="track"><div class="fill" style="width:calc(25% * 1.9)"></div><span class="v">25%</span></div></div>
+      <div class="note" style="margin-top:6px">Survey of 36 NewUU students, November. Several answers allowed.</div>
     </div>
   </div>
   <div class="n"><b>02</b> / 10</div>
 </section>
 
 <!-- 3 · solution -->
-<section class="slide s3">
+<section class="slide">
   <div class="tag">Solution · MVP</div>
   <h1>Duly reads every channel <em>and reminds you.</em></h1>
-  <div style="display:grid;grid-template-columns:600px 1fr;gap:64px;margin:auto 0;align-items:center">
-    <div class="steps" style="grid-template-columns:1fr;gap:26px">
-      <div class="step"><b>1 · CONNECT ONCE</b><span>HeRo, university Gmail, Google Classroom, Telegram</span></div>
-      <div class="step"><b>2 · AI READS</b><span>Gemma 4 finds course, task and deadline in every message, on the student's laptop</span></div>
-      <div class="step"><b>3 · ONE LIST</b><span>The same task announced twice becomes one deadline</span></div>
-      <div class="step"><b>4 · REMINDERS</b><span>3 days, 1 day and 3 hours before, from a Telegram bot</span></div>
+  <div class="body">
+    <div class="flow">
+      <div class="stage">
+        <div class="srcgrid">
+          <span class="logo" style="--c:var(--hero)">H</span><span class="logo" style="--c:var(--email)">@</span>
+          <span class="logo" style="--c:var(--classroom)">C</span><span class="logo" style="--c:var(--telegram)">T</span>
+        </div>
+        <div class="cap">Connect once<small>HeRo, Gmail, Classroom, Telegram</small></div>
+      </div>
+      <div class="arrow"><svg class="i"><use href="#i-arrow"/></svg></div>
+      <div class="stage">
+        <div class="chip"><svg class="i" style="stroke-width:1.5"><use href="#i-cpu"/></svg></div>
+        <div class="cap">Gemma 4 reads<small>on your own laptop</small></div>
+      </div>
+      <div class="arrow"><svg class="i"><use href="#i-arrow"/></svg></div>
+      <div class="stage">
+        <img class="shot" src="shot-deadlines.png" alt="Duly: every deadline in one list">
+        <div class="cap">One list<small>repeats merged</small></div>
+      </div>
+      <div class="arrow"><svg class="i"><use href="#i-arrow"/></svg></div>
+      <div class="stage">
+        <div class="bubble">
+          <div class="who"><span class="mark"><svg class="i"><use href="#i-mark"/></svg></span>Duly bot</div>
+          <b>Due tomorrow, 10:00</b><br>Pre-final exam<br><span style="color:var(--muted)">Entrepreneurship</span>
+        </div>
+        <div class="cap">Reminder<small>3 days · 1 day · 3 hours before</small></div>
+      </div>
     </div>
-    <img class="shot" src="shot-deadlines.png" alt="Duly deadlines">
   </div>
-  <div class="n"><b>03</b> / 10 · demo video: 36 seconds, with voiceover</div>
+  <div class="n"><b>03</b> / 10 · demo video: 36 seconds</div>
 </section>
 
 <!-- 4 · value -->
 <section class="slide">
   <div class="tag">Value proposition</div>
   <h1>Every deadline in one place, <em>with zero manual entry.</em></h1>
-  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card"><h3>Nothing to type</h3><p>Today 63% rely on friends and 54% scroll back through chats. Duly reads the channels for them.</p></div>
-    <div class="card"><h3>Never too late</h3><p>A reminder 3 days, 1 day and 3 hours before every deadline, where students already are: Telegram.</p></div>
-    <div class="card"><h3>Private by design</h3><p>The AI runs on the student's own laptop. Messages are never uploaded; logins stay in the laptop's keychain.</p></div>
+  <div class="body">
+    <div class="tiles value" style="grid-template-columns:repeat(3,1fr)">
+      <div class="tile"><div class="ic"><svg class="i"><use href="#i-pen-off"/></svg></div><div class="big">Nothing to type</div><div class="small">Today 63% rely on friends</div></div>
+      <div class="tile"><div class="ic"><svg class="i"><use href="#i-bell"/></svg></div><div class="big">Never too late</div><div class="small">Reminders in Telegram</div></div>
+      <div class="tile"><div class="ic"><svg class="i"><use href="#i-laptop"/></svg></div><div class="big">Private by design</div><div class="small">The AI runs on the laptop</div></div>
+    </div>
   </div>
   <div class="n"><b>04</b> / 10</div>
 </section>
@@ -139,21 +247,18 @@
 <section class="slide">
   <div class="tag">Market opportunity · why now</div>
   <h1>207 billion UZS a year, <em>and the timing is right.</em></h1>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;margin:auto 0">
-    <table>
-      <tr><th>Market</th><th>Students</th><th style="text-align:right">Per year</th></tr>
-      <tr><td><b>TAM</b> · Uzbekistan</td><td>1,535,000</td><td class="id">207.2 bn UZS</td></tr>
-      <tr><td><b>SAM</b> · Tashkent</td><td>579,300</td><td class="id">78.2 bn UZS</td></tr>
-      <tr><td><b>SOM</b> · NewUU, year 1</td><td>316 paying</td><td class="id">42.7 m UZS</td></tr>
-      <tr><td colspan="3" class="note" style="border:0">135,000 UZS per student a year (15,000 UZS × 9 months). Students: National Statistics Committee, 2025/26.</td></tr>
-    </table>
-    <div>
-      <div style="font-size:28px;font-weight:700;margin-bottom:6px">Why now</div>
-      <ul class="clean">
-        <li>Small AI models like Gemma 4 now run on a normal laptop: private and free to run</li>
-        <li>Courses moved to Telegram, but HeRo, Classroom and email stayed</li>
-        <li>HeRo also serves other universities (TIU, Narxoz): one integration opens more campuses</li>
-      </ul>
+  <div class="body" style="gap:110px">
+    <div class="funnel" style="flex:1">
+      <div class="tier" style="width:100%;background:var(--accent-soft);color:var(--ink)"><div><div class="k" style="color:var(--accent)">TAM</div><div class="w">Uzbekistan · 1.54 m students</div></div><div class="m">207.2 bn <small>UZS</small></div></div>
+      <div class="tier" style="width:82%;background:var(--accent-2);color:var(--ink)"><div><div class="k">SAM</div><div class="w">Tashkent · 579 k students</div></div><div class="m">78.2 bn <small>UZS</small></div></div>
+      <div class="tier" style="width:64%;background:var(--accent);color:#fff"><div><div class="k">SOM</div><div class="w">NewUU, year 1 · 316 paying</div></div><div class="m">42.7 m <small>UZS</small></div></div>
+      <div class="note" style="align-self:flex-start;margin-top:10px">135,000 UZS per student a year. Students: National Statistics Committee, 2025/26.</div>
+    </div>
+    <div class="why" style="flex:none;width:560px">
+      <div style="font-size:24px;font-weight:800;letter-spacing:.12em;color:var(--faint)">WHY NOW</div>
+      <div class="row"><span class="ic"><svg class="i"><use href="#i-cpu"/></svg></span>AI now runs on a normal laptop</div>
+      <div class="row"><span class="ic"><svg class="i"><use href="#i-chat"/></svg></span>Courses moved to Telegram</div>
+      <div class="row"><span class="ic"><svg class="i"><use href="#i-uni"/></svg></span>HeRo serves other universities too</div>
     </div>
   </div>
   <div class="n"><b>05</b> / 10</div>
@@ -163,12 +268,34 @@
 <section class="slide">
   <div class="tag">Business model</div>
   <h1>Free to start. <em>Premium for every channel.</em></h1>
-  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card"><h3>Free</h3><div class="price">0 <small>UZS</small></div><p>Google Classroom and email, reminders in the app</p></div>
-    <div class="card" style="background:var(--accent-soft)"><h3 style="color:var(--accent)">Premium</h3><div class="price">15,000 <small>UZS / month</small></div><p>Adds HeRo and Telegram groups and channels, and reminders in Telegram</p></div>
-    <div class="card"><h3>University licence</h3><div class="price">Later</div><p>Paid per student by the university, to reduce late and missing submissions</p></div>
+  <div class="body" style="gap:40px;align-items:stretch;padding:40px 0 10px">
+    <div class="plan" style="flex:1">
+      <div class="name">Free</div>
+      <div class="price">0 <small>UZS</small></div>
+      <div class="feat">
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Classroom</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Gmail</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>App reminders</span>
+        <span class="no"><svg class="i no-ic"><use href="#i-x"/></svg>HeRo</span>
+        <span class="no"><svg class="i no-ic"><use href="#i-x"/></svg>Telegram</span>
+      </div>
+    </div>
+    <div class="plan pro" style="flex:1">
+      <div class="name">Premium</div>
+      <div class="price">15,000 <small>UZS / month</small></div>
+      <div class="feat">
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Classroom</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Gmail</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>HeRo</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Telegram</span>
+        <span><svg class="i yes-ic"><use href="#i-check"/></svg>Telegram bot</span>
+      </div>
+    </div>
+    <div class="tile kpi" style="flex:none;width:440px;justify-content:center">
+      <div class="v">9 / 35</div>
+      <div class="l">surveyed students already pay for a study app</div>
+    </div>
   </div>
-  <p class="lead" style="font-size:30px;margin-top:44px">The AI runs on the student's device, so each new user adds almost no server cost. 9 of 35 surveyed students already pay for a study app, 5 of them over 150,000 UZS a month.</p>
   <div class="n"><b>06</b> / 10</div>
 </section>
 
@@ -176,14 +303,16 @@
 <section class="slide">
   <div class="tag">Competitors · our advantage</div>
   <h1>Others cover one channel, <em>or none.</em></h1>
-  <table class="vs" style="margin:auto 0">
-    <tr><th>Today students use</th><th>What it does well</th><th>Where it fails</th><th style="text-align:center">All channels, automatic</th></tr>
-    <tr><td>Friends, group chat (63%)</td><td>Free and social</td><td>Works only if someone noticed the deadline in time</td><td style="text-align:center" class="no">No</td></tr>
-    <tr><td>Scrolling back through chats (54%)</td><td>Everything is already there</td><td>Slow; deadlines get buried in hundreds of messages</td><td style="text-align:center" class="no">No</td></tr>
-    <tr><td>Calendar, Notion (14%, 6%)</td><td>Organised</td><td>Every deadline must be typed in by hand</td><td style="text-align:center" class="no">No</td></tr>
-    <tr><td>HeRo, Classroom notifications</td><td>Official</td><td>Each shows only its own platform</td><td style="text-align:center" class="no">No</td></tr>
-    <tr style="background:var(--accent-soft)"><td style="padding-left:16px">Duly</td><td>Reads HeRo, email, Classroom and Telegram</td><td>Merges repeats, reminds before each deadline, stays on the laptop</td><td style="text-align:center" class="yes">Yes</td></tr>
-  </table>
+  <div class="body">
+    <table class="mx">
+      <tr><th style="width:44%"></th><th>Every channel</th><th>Nothing to type</th><th>Reminds in time</th></tr>
+      <tr><td>Friends, group chat<small>63%</small></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td><td><span class="part">if someone noticed</span></td></tr>
+      <tr><td>Scrolling back through chats<small>54%</small></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td></tr>
+      <tr><td>Calendar, Notion<small>14%, 6%</small></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td></tr>
+      <tr><td>HeRo, Classroom alerts</td><td><span class="part">own platform only</span></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td><td><svg class="i no-ic"><use href="#i-x"/></svg></td></tr>
+      <tr class="us"><td>Duly</td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td><td><svg class="i yes-ic"><use href="#i-check"/></svg></td></tr>
+    </table>
+  </div>
   <div class="n"><b>07</b> / 10</div>
 </section>
 
@@ -191,15 +320,19 @@
 <section class="slide">
   <div class="tag">Traction · since the midterm</div>
   <h1>From survey <em>to a working product.</em></h1>
-  <div class="kpi" style="margin:auto 0">
-    <div class="card"><div class="v">4 / 4</div><div class="l">sources working on a real student account: HeRo, Gmail, Classroom, Telegram</div></div>
-    <div class="card"><div class="v">62</div><div class="l">announcements and lecture files read by Gemma, on the laptop</div></div>
-    <div class="card"><div class="v">13</div><div class="l">deadlines found; 2 announced twice were merged into one</div></div>
-    <div class="card"><div class="v">26 / 35</div><div class="l">surveyed students said they would try Duly; only 1 said no</div></div>
-  </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px">
-    <div class="card"><h3>What we changed after feedback</h3><p>"No one will give their access" → the AI now runs on the student's laptop, nothing is uploaded. Lecture recordings dropped: poor audio, as a lecturer warned.</p></div>
-    <div class="card"><h3>Next</h3><p>One-week pilot with 10 students on their real accounts, then the Telegram premium plan.</p></div>
+  <div class="body" style="flex-direction:column;align-items:stretch;justify-content:center">
+    <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+      <div class="tile kpi"><div class="v">4 / 4</div><div class="l">sources live on a real student account</div></div>
+      <div class="tile kpi"><div class="v">62</div><div class="l">announcements and lecture files read</div></div>
+      <div class="tile kpi"><div class="v">13</div><div class="l">deadlines found, 2 repeats merged</div></div>
+      <div class="tile kpi"><div class="v">26 / 35</div><div class="l">students would try Duly</div></div>
+    </div>
+    <div class="timeline">
+      <div class="ev"><b>November</b><span>Survey of 36 students</span></div>
+      <div class="ev"><b>Midterm</b><span>"No one gives access" → AI moved onto the laptop</span></div>
+      <div class="ev"><b>December</b><span>Working on real accounts</span></div>
+      <div class="ev next"><b>Next</b><span>Pilot with 10 students</span></div>
+    </div>
   </div>
   <div class="n"><b>08</b> / 10</div>
 </section>
@@ -208,25 +341,34 @@
 <section class="slide">
   <div class="tag">Go-to-market</div>
   <h1>Start where deadlines are missed: <em>NewUU group chats.</em></h1>
-  <div class="steps" style="margin:auto 0">
-    <div class="step"><b>STEP 1</b><span>NewUU's 1,655 students: class representatives share Duly in course group chats</span></div>
-    <div class="step"><b>STEP 2</b><span>Exam weeks: free users upgrade to Premium for Telegram and HeRo</span></div>
-    <div class="step"><b>STEP 3</b><span>Other universities on HeRo and Classroom, starting in Tashkent</span></div>
-    <div class="step"><b>STEP 4</b><span>University licence: fewer late and missing submissions</span></div>
+  <div class="body">
+    <div class="path">
+      <div class="stepc"><div class="num">STEP 1</div><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><div class="big">NewUU course chats</div><div class="small">1,655 students · class reps share Duly</div></div>
+      <div class="arrow"><svg class="i"><use href="#i-arrow"/></svg></div>
+      <div class="stepc"><div class="num">STEP 2</div><div class="ic"><svg class="i"><use href="#i-zap"/></svg></div><div class="big">Exam weeks</div><div class="small">free users upgrade to Premium</div></div>
+      <div class="arrow"><svg class="i"><use href="#i-arrow"/></svg></div>
+      <div class="stepc"><div class="num">STEP 3</div><div class="ic"><svg class="i"><use href="#i-uni"/></svg></div><div class="big">More universities</div><div class="small">on HeRo and Classroom, in Tashkent first</div></div>
+    </div>
   </div>
   <div class="n"><b>09</b> / 10</div>
 </section>
 
 <!-- 10 · thank you -->
 <section class="slide">
-  <div class="tag">Notes · Q&amp;A</div>
-  <h1>Thank you. <em>Questions?</em></h1>
-  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card"><h3>Consent</h3><p>Each student connects only their own accounts and can disconnect at any time (Law ZRU-547: consent is the legal ground).</p></div>
-    <div class="card"><h3>Read-only, on the laptop</h3><p>Duly only reads. Gemma 4 runs locally; announcements never leave the device.</p></div>
-    <div class="card"><h3>Built by Group 41</h3><p>Mahmud Nosirov, Shuxratov Shoxrux, Xajiboyev Shaxzod, Saidmurod Xamidov, Sanjar Yusupjonov</p></div>
+  <div style="display:flex;align-items:center;gap:22px">
+    <span class="mark"><svg class="i"><use href="#i-mark"/></svg></span>
+    <span style="font-size:52px;font-weight:800;letter-spacing:-.04em">Duly</span>
   </div>
-  <div class="n"><b>10</b> / 10</div>
+  <div class="body" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:70px">
+    <h1 style="font-size:120px">Thank you. <em>Questions?</em></h1>
+    <div style="display:flex;gap:56px">
+      <div class="why"><div class="row"><span class="ic"><svg class="i"><use href="#i-ok"/></svg></span>Your consent (ZRU-547)</div></div>
+      <div class="why"><div class="row"><span class="ic"><svg class="i"><use href="#i-eye"/></svg></span>Read-only</div></div>
+      <div class="why"><div class="row"><span class="ic"><svg class="i"><use href="#i-laptop"/></svg></span>AI on your laptop</div></div>
+    </div>
+  </div>
+  <div style="font-size:24px;color:var(--muted);font-weight:600">Group 41 · Mahmud Nosirov, Shuxratov Shoxrux, Xajiboyev Shaxzod, Saidmurod Xamidov, Sanjar Yusupjonov</div>
+  <div class="n" style="bottom:auto;top:110px;left:auto;right:120px"><b>10</b> / 10</div>
 </section>
 
 </body>
