@@ -1,4 +1,4 @@
-"""Record Duly's demo video (about 35 seconds, with music) from a copy of the app's data.
+"""Record Duly's demo video (about 40 seconds, with a voiceover and music) from a copy of the app's data.
 
     .venv/bin/python tools/record_video.py out/duly-demo.mp4
 
@@ -6,7 +6,9 @@ It never touches the running app, its data or the Telegram bot: it copies data/d
 scratch folder, runs a second Duly server on port 8020 over that copy (it reads no source and
 sends nothing to Telegram), and drives it in a headless Chrome. Gemma (Ollama) really reads the
 messages again on camera (that part is sped up). The Telegram scene shows the bot's real replies,
-made by Duly's own code. tools/soundtrack.py adds music and interface sounds; ffmpeg joins them.
+made by Duly's own code. The voiceover is the Mac's own speech (say; DULY_VOICE picks the voice), and
+every scene lasts at least as long as its line. tools/soundtrack.py adds quiet music and interface
+sounds under the voice; ffmpeg joins them.
 Private mail stays out: only the university's official emails are shown.
 """
 
@@ -43,6 +45,16 @@ PORT = 8020
 BASE = f"http://127.0.0.1:{PORT}"
 W, H, SCALE, FPS = 1600, 900, 1.2, 30
 OFFICIAL_MAIL = ("Registrar Office",)
+VOICE = os.environ.get("DULY_VOICE", "Aman (English (India))")
+NARRATION = {  # one line per scene ("Hero" is how HeRo is said)
+    "title": "Meet Duly.",
+    "sources": "Log in once to Hero, your university email, Classroom, and Telegram.",
+    "reading": "Gemma, an AI running on your own laptop, reads every announcement and lecture file, and finds the deadlines.",
+    "deadlines": "Every deadline lands in one list, and the same task from two places is merged.",
+    "reminders": "Duly reminds you three days, one day, and three hours before.",
+    "bot": "And in Telegram, forward any announcement to the bot, and it finds the deadline for you.",
+    "end": "Duly. Never miss a deadline again.",
+}
 
 OVERLAY_JS = """
 window.cap = (html, note) => {
@@ -165,6 +177,22 @@ def start_server(store: Store):
     raise RuntimeError("the video's Duly server did not start")
 
 
+def narrate() -> dict[str, tuple[Path, float]]:
+    """Each line spoken by the Mac, as 48 kHz WAV without the silence around it: {scene: (file, seconds)}."""
+    import wave
+    out = {}
+    for key, line in NARRATION.items():
+        raw, wav = WORK / f"voice-{key}.aiff", WORK / f"voice-{key}.wav"
+        subprocess.run(["say", "-v", VOICE, "-r", "178", "-o", str(raw), line], check=True)
+        trim = "silenceremove=start_periods=1:start_threshold=-50dB"
+        subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-af",
+                        f"{trim},areverse,{trim},areverse", "-ar", "48000", "-ac", "1", str(wav)], check=True)
+        with wave.open(str(wav)) as w:
+            out[key] = (wav, w.getnframes() / w.getframerate())
+        print(f"  voice {key}: {out[key][1]:.1f} s", flush=True)
+    return out
+
+
 def overview() -> dict:
     return json.loads(urllib.request.urlopen(BASE + "/api/overview", timeout=30).read())
 
@@ -202,8 +230,8 @@ def bot_messages(duly) -> dict:
             "channel": notify.esc(m["channel"]), "found": found, "upcoming": upcoming, "bot": notify.bot().get("username") or "duly_bot"}
 
 
-async def record(frames_dir: Path, duly) -> tuple[list, list]:
-    """Drive the app; returns speed segments [(real time, speed)] and sounds [(real time, kind)]."""
+async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
+    """Drive the app; returns speed segments [(real time, speed)] and sounds [(real time, kind[, file])]."""
     frames: list[tuple[float, Path]] = []
     segments: list[tuple[float, float]] = []
     sounds: list[tuple[float, str]] = []
@@ -215,6 +243,24 @@ async def record(frames_dir: Path, duly) -> tuple[list, list]:
 
     def sound(kind: str, delay: float = 0.0) -> None:
         sounds.append((time.monotonic() + delay, kind))
+
+    starts: dict[str, float] = {}
+
+    def scene(key: str) -> None:
+        """A scene starts: its line is spoken from here."""
+        print(f"scene: {key}", flush=True)
+        starts[key] = time.monotonic()
+        sounds.append((starts[key] + 0.25, "voice", str(voice[key][0])))
+
+    async def hold(key: str, at_least: float) -> None:
+        """Stay on the scene until it has lasted `at_least` seconds of video and its line has been spoken."""
+        need = max(at_least, 0.25 + voice[key][1] + 0.45)
+        while True:
+            now = time.monotonic()
+            done = video_time(now, segments + [(now, 0.0)]) - video_time(starts[key], segments + [(now, 0.0)])
+            if done >= need:
+                return
+            await page.wait_for_timeout(max(20, int((need - done) * 1000)))
 
     async with async_playwright() as p:
         browser = await p.chromium.launch()
@@ -249,15 +295,15 @@ async def record(frames_dir: Path, duly) -> tuple[list, list]:
         await page.wait_for_timeout(300)
         segment(1.0)  # before the screencast starts, so its first frame (the title card) is kept
         await cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": int(W * SCALE), "maxHeight": int(H * SCALE)})
-        print("scene 1: title", flush=True)
-        await page.wait_for_timeout(2600)
+        scene("title")
+        await hold("title", 2.6)
         sound("whoosh")
         await page.evaluate("titleCard(false, false)")
         await page.evaluate("cap('Log in once: HeRo, university email, Classroom and Telegram')")
-        print("scene 2: sources", flush=True)
-        await page.wait_for_timeout(3300)
+        scene("sources")
+        await hold("sources", 3.3)
 
-        print("scene 3: Gemma reads everything again (sped up)", flush=True)
+        scene("reading")  # Gemma reads everything again (sped up)
         await go("deadlines")
         await page.evaluate("cap('Duly reads every new message and file')")
         btn = await page.wait_for_selector("#sync")
@@ -277,10 +323,12 @@ async def record(frames_dir: Path, duly) -> tuple[list, list]:
                 s, last = overview()["sync"], time.monotonic()
                 print(f"  Gemma reading: {s['done']}/{s['total']} messages, {time.monotonic() - started:.0f} s", flush=True)
         await page.wait_for_timeout(1500)
+        talk = bot_messages(duly)  # the bot's replies, made now while the video runs fast
         segment(1.0)
-        await page.wait_for_timeout(1300)
+        await page.wait_for_timeout(1300)  # the finished inbox, at normal speed
+        await hold("reading", 0)
 
-        print("scene 4: deadlines", flush=True)
+        scene("deadlines")
         await go("deadlines")
         await page.evaluate("cap('Every deadline in one list. The same task from two places is merged')")
         await page.wait_for_timeout(1200)
@@ -289,16 +337,15 @@ async def record(frames_dir: Path, duly) -> tuple[list, list]:
             return [b.x + b.width / 2, b.y + b.height / 2]; })()""")
         if merged:
             await page.evaluate(f"pointer({merged[0]}, {merged[1] + 18}, false)")
-        await page.wait_for_timeout(3600)
+        await hold("deadlines", 4.8)
 
-        print("scene 5: reminders", flush=True)
+        scene("reminders")
         await go("reminders")
         await page.evaluate("cap('Reminders 3 days, 1 day and 3 hours before')")
-        await page.wait_for_timeout(2900)
+        await hold("reminders", 3.6)
 
-        print("scene 6: the Telegram bot", flush=True)
-        talk = bot_messages(duly)
         await page.evaluate("cap('')")
+        scene("bot")
         sound("whoosh")
         await page.evaluate(f"botScene({json.dumps(talk['bot'])})")
         await page.wait_for_timeout(650)
@@ -319,12 +366,12 @@ async def record(frames_dir: Path, duly) -> tuple[list, list]:
         await page.wait_for_timeout(800)
         await page.evaluate(f"botSay({json.dumps(talk['upcoming'])})")
         sound("pop")
-        await page.wait_for_timeout(2600)
+        await hold("bot", 9.0)
 
-        print("scene 7: end card", flush=True)
+        scene("end")
         sound("whoosh")
         await page.evaluate("titleCard(true, true)")
-        await page.wait_for_timeout(3300)
+        await hold("end", 3.3)
         segments.append((time.monotonic(), 0.0))
         await cdp.send("Page.stopScreencast")
         await browser.close()
@@ -347,9 +394,11 @@ def main() -> None:
     frames_dir = WORK / "frames"
     frames_dir.mkdir()
     print(f"working in {WORK}", flush=True)
+    print(f"voiceover: {VOICE}", flush=True)
+    voice = narrate()
     duly, server = start_server(prepare())
     print(f"video server on {BASE}, over a copy of the data", flush=True)
-    segments, sounds = asyncio.run(record(frames_dir, duly))
+    segments, sounds = asyncio.run(record(frames_dir, duly, voice))
     server.should_exit = True
     frames = [(video_time(t, segments), path) for t, path in record.frames if t >= segments[0][0]]  # type: ignore[attr-defined]
     total = video_time(segments[-1][0], segments)
@@ -365,7 +414,7 @@ def main() -> None:
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-stats", "-f", "concat", "-safe", "0",
                     "-i", str(frames_dir / "list.txt"), "-vf", f"fps={FPS},scale=1920:1080:flags=lanczos,format=yuv420p",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "18", str(silent)], check=True)
-    events = [[round(video_time(t, segments), 3), kind] for t, kind in sounds]
+    events = [[round(video_time(t, segments), 3), *rest] for t, *rest in sounds]
     (WORK / "events.json").write_text(json.dumps(events))
     subprocess.run([sys.executable, str(ROOT / "tools" / "soundtrack.py"), str(WORK / "sound.wav"), f"{total:.3f}",
                     str(WORK / "events.json")], check=True)

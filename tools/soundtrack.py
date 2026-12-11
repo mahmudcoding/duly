@@ -1,9 +1,10 @@
-"""The demo video's sound: an upbeat background track and soft interface sounds, synthesized here.
+"""The demo video's sound: the voiceover in front, a quiet upbeat track and soft interface sounds under it.
 
-    .venv/bin/python tools/soundtrack.py out/sound.wav 34.5 events.json
+    .venv/bin/python tools/soundtrack.py out/sound.wav 40 events.json
 
-events.json: [[seconds, "click" | "pop" | "whoosh"], ...]. Nothing is downloaded: every sound is
-made from sine waves and noise, so there is no licence to worry about.
+events.json: [[seconds, "click" | "pop" | "whoosh"], [seconds, "voice", "line.wav"], ...]. The music
+sits 12 dB under the voice and dips 5 dB more while someone speaks. Nothing is downloaded: the
+music and sounds are made from sine waves and noise, so there is no licence to worry about.
 """
 
 from __future__ import annotations
@@ -168,20 +169,58 @@ def whoosh() -> np.ndarray:
     return (low * (1 - mixk) + high * mixk) * swell * 1.6
 
 
+def smooth(x: np.ndarray, n: int) -> np.ndarray:
+    """Moving average over n samples (fast, with cumulative sums)."""
+    c = np.cumsum(np.insert(x, 0, 0.0))
+    y = (c[n:] - c[:-n]) / n
+    pad = n // 2
+    return np.concatenate([np.full(pad, y[0]), y, np.full(len(x) - len(y) - pad, y[-1])])
+
+
+def rms(x: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(x ** 2)) + 1e-12)
+
+
+def read_voice(path: str) -> np.ndarray:
+    with wave.open(path) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float) / 32768
+        if w.getnchannels() == 2:
+            x = x.reshape(-1, 2).mean(axis=1)
+    return x
+
+
+MUSIC_DB, DUCK_DB = -12.0, -5.0  # the music under the voice, and how much more it dips while someone speaks
+
+
 def main() -> None:
     out, length = Path(sys.argv[1]), float(sys.argv[2])
     events = json.loads(Path(sys.argv[3]).read_text()) if len(sys.argv) > 3 else []
     print(f"music: {length:.1f} s at {BPM} BPM", flush=True)
+    ref = 10 ** (-17 / 20)
     track = music(length)
-    track *= 10 ** (-17 / 20) / np.sqrt(np.mean(track ** 2))  # background level
-    sfx = np.zeros_like(track)
-    sounds = {"click": (click(), .2), "pop": (pop(), .2), "whoosh": (whoosh(), .1)}
-    for at, kind in events:
-        sound, gain = sounds[kind]
-        place(sfx, sound, at, gain)
-    print(f"sounds: {len(events)} ({', '.join(sorted({k for _, k in events}))})", flush=True)
-    mix = np.tanh(track + sfx)  # soft limit
-    mix *= 10 ** (-3.5 / 20) / np.max(np.abs(mix))  # about -14 LUFS, like online video
+    track *= ref / rms(track)
+    voice, sfx = np.zeros_like(track), np.zeros_like(track)
+    sounds = {"click": (click(), .14), "pop": (pop(), .16), "whoosh": (whoosh(), .07)}
+    for at, kind, *rest in events:
+        if kind == "voice":
+            clip = read_voice(rest[0])
+            place(voice, clip * ref / rms(clip), at)
+        else:
+            sound, gain = sounds[kind]
+            place(sfx, sound, at, gain)
+    lines = sum(1 for e in events if e[1] == "voice")
+    print(f"voice: {lines} lines; sounds: {len(events) - lines}", flush=True)
+    speaking = smooth(np.abs(voice[:, 0]), int(.05 * SR)) > 10 ** (-40 / 20)
+    speaking = smooth(speaking.astype(float), int(.4 * SR)) > 0  # bridge the short pauses between words
+    ramp = smooth(speaking.astype(float), int(.2 * SR))
+    track *= (10 ** ((MUSIC_DB + DUCK_DB * ramp) / 20))[:, None]
+    talk = np.abs(voice[:, 0]) > 0
+    print(f"levels: voice {20 * np.log10(rms(voice[talk, 0])):.1f} dB, music under it "
+          f"{20 * np.log10(rms(track[speaking, 0])):.1f} dB, music alone {20 * np.log10(rms(track[~speaking, 0])):.1f} dB", flush=True)
+    mix = track + voice + sfx
+    peak = np.max(np.abs(mix))
+    mix = np.tanh(mix * (.95 / peak)) / np.tanh(.95)  # soft limit
+    mix *= 10 ** (-1.5 / 20) / np.max(np.abs(mix))
     pcm = (np.clip(mix, -1, 1) * 32767).astype("<i2")
     with wave.open(str(out), "wb") as w:
         w.setnchannels(2)
