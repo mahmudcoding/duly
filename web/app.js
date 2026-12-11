@@ -100,8 +100,8 @@ async function inboxPage(view) {
   }
   const item = (m) => `<div class="item" data-m="${m.id}" title="Open the original">
       <div class="c"><div class="t">${esc(m.found.length ? [...new Set(m.found.map((f) => f.task))].join(", ") : headline(m))}</div><div class="m">${esc(m.channel)} · ${when(m.sent_at)}</div></div>
-      <div class="s">${src(m.source)}</div>
-      <div class="r">${right(m)}</div></div>`;
+      <div class="r">${right(m)}</div>
+      <div class="s">${src(m.source)}</div></div>`;
   view.innerHTML = `<div class="page">
     <header class="bar"><div><h1>Inbox</h1></div>${syncButton()}</header>
     ${syncBar()}
