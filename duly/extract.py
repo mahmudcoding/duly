@@ -1,0 +1,136 @@
+"""Find graded work in one announcement with Gemma 4, running on this computer through Ollama.
+
+Nothing leaves the machine: the message goes to the local Ollama server (127.0.0.1:11434).
+Gemma answers in a fixed JSON shape; dates are checked here (a small model can count weekdays
+wrongly, so it gets a calendar, and its date must match the words it quotes).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from .sources.files import DATEISH
+
+OLLAMA = os.environ.get("DULY_OLLAMA", "http://127.0.0.1:11434")
+MODEL = os.environ.get("DULY_MODEL", "gemma4:e2b")
+
+SCHEMA = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "course": {"type": "string", "description": "course code and name, e.g. CS321 Theory of Computation"},
+            "task": {"type": "string", "description": "short name of the graded work, at most 6 words"},
+            "kind": {"type": "string", "enum": ["assignment", "project", "quiz", "exam", "presentation", "other"]},
+            "due": {"type": "string", "description": "deadline as YYYY-MM-DD HH:MM"},
+            "quote": {"type": "string", "description": "the exact words of the message that give the deadline"},
+        },
+        "required": ["course", "task", "kind", "due", "quote"]}}},
+    "required": ["items"],
+}
+
+SYSTEM = """You read announcements that university students receive (LMS, email, Google Classroom, Telegram).
+Find every piece of graded work with a deadline: assignments, problem sets, labs, reports, projects,
+quizzes, exams, presentations. Ignore everything else (opening hours, events, services): then return no items.
+For an exam or quiz, the deadline is when it starts or closes. Use the calendar to turn words like
+"this Sunday" into a date. If no time is given, use 23:59. Answer only with the JSON."""
+
+CODE = re.compile(r"\b([A-Z]{2,5})[ -]?(\d{3})\b")
+
+
+@dataclass
+class Found:
+    course: str
+    code: str  # e.g. CS321, or the course name when there is no code
+    task: str
+    kind: str
+    due: datetime
+    quote: str
+
+
+def calendar(today: datetime, days: int = 21) -> str:
+    lines = []
+    for i in range(-2, days):
+        d = today + timedelta(days=i)
+        note = " (today)" if i == 0 else ""
+        lines.append(f"{d:%A} {d:%d %B %Y} = {d:%Y-%m-%d}{note}")
+    return "\n".join(lines)
+
+
+def course_code(*texts: str) -> str:
+    for t in texts:
+        m = CODE.search(t or "")
+        if m:
+            return f"{m.group(1)}{m.group(2)}"
+    return " ".join(re.findall(r"[a-z0-9]+", (texts[0] or "").lower()))
+
+
+def _ask(messages: list[dict]) -> dict:
+    body = {"model": MODEL, "stream": False, "format": SCHEMA, "messages": messages, "think": False,  # no hidden reasoning: 5x faster
+            "options": {"temperature": 0}, "keep_alive": "30m"}
+    req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return json.loads(json.loads(r.read())["message"]["content"])
+
+
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+                       r"|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b")
+CLOCK = re.compile(r"\b(\d{1,2})[:.](\d{2})\b")
+
+
+def _date(item: dict, sent: datetime) -> datetime | None:
+    """Gemma's date, corrected by what the quoted words say (day and month, weekday, time)."""
+    try:
+        due = datetime.fromisoformat(item.get("due", "").strip().replace("T", " ")[:16])
+    except ValueError:
+        due = None
+    quote = item.get("quote", "").lower()
+    wd = next((i for i, name in enumerate(WEEKDAYS) if name in quote), None)
+    if m := DAY_MONTH.search(quote):  # "13 December", "December 14", "Dec 14"
+        day = int(m.group(1) or m.group(4))
+        month = MONTHS.index(m.group(2) or m.group(3)) + 1
+        year = sent.year + (1 if month < sent.month - 6 else 0)
+        try:
+            due = datetime(year, month, day, *((due.hour, due.minute) if due else (23, 59)))
+        except ValueError:
+            pass
+    elif wd is not None:  # "this Sunday"
+        due = (sent + timedelta(days=(wd - sent.weekday()) % 7)).replace(
+            hour=due.hour if due else 23, minute=due.minute if due else 59, second=0, microsecond=0)
+    elif "tomorrow" in quote or "tonight" in quote or "today" in quote:
+        base = sent + timedelta(days=1 if "tomorrow" in quote else 0)
+        due = base.replace(hour=due.hour if due else 23, minute=due.minute if due else 59, second=0, microsecond=0)
+    times = [(int(h), int(m)) for h, m in CLOCK.findall(quote) if int(h) < 24 and int(m) < 60]
+    if due and times and (due.hour, due.minute) not in times:  # Gemma's time is not in the quote: use the last one
+        due = due.replace(hour=times[-1][0], minute=times[-1][1])
+    if due and not times and not re.search(r"\b\d{1,2}\s?(am|pm)\b|noon|midnight", quote):
+        due = due.replace(hour=23, minute=59)  # no time given: the end of that day
+    return due
+
+
+def extract(text: str, channel: str, source: str, sent: datetime) -> list[Found]:
+    messages = [
+        {"role": "system", "content": SYSTEM + "\n\nCalendar:\n" + calendar(sent)},
+        {"role": "user", "content": f"Source: {source}, {channel}\nSent: {sent:%A %Y-%m-%d %H:%M}\n\n{text}"},
+    ]
+    found = []
+    for item in _ask(messages).get("items", []):
+        if not DATEISH.search(item.get("quote", "")):  # "Week 14" alone: the date would be a guess, so no deadline
+            continue
+        due = _date(item, sent)
+        if due is None or due < sent - timedelta(days=1):
+            continue
+        course = (item.get("course") or channel).strip()
+        code = course_code(course, channel, text)
+        task = (item.get("task") or "").strip()[:80]
+        found.append(Found(course=course, code=code, task=task[:1].upper() + task[1:],
+                           kind=item.get("kind") or "other", due=due, quote=(item.get("quote") or "").strip()))
+    return found

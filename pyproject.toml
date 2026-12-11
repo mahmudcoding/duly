@@ -1,0 +1,23 @@
+[project]
+name = "duly"
+version = "0.1.0"
+description = "Duly: every graded deadline from HeRo, email, Google Classroom and Telegram in one list, read by Gemma 4 on the student's own computer"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "keyring>=25.7.0",
+    "pypdf>=7.3.1",
+    "telethon>=1.46.0",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "numpy>=2.4.6",
+    "pillow>=13.0.0",
+    "playwright>=1.48",
+]
+
+[tool.uv]
+package = false
