@@ -11,6 +11,7 @@ import html
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -75,11 +76,16 @@ def send(chat_id: str, text: str) -> bool:
     """Send an HTML message; False if there is no bot or Telegram did not take it."""
     if not (token() and chat_id):
         return False
-    try:
-        _call("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True})
-        return True
-    except Exception:
-        return False
+    for attempt in range(2):  # once more if the network dropped the first try
+        try:
+            _call("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True})
+            return True
+        except BadToken:
+            return False
+        except Exception:
+            if attempt == 0:
+                time.sleep(2)
+    return False
 
 
 def typing(chat_id: str) -> None:

@@ -280,7 +280,7 @@ class Duly:
     def listen(self) -> None:
         """Answer the bot as soon as a message arrives, and check reminders every minute."""
         def loop():
-            checked, menu = 0.0, None
+            checked, menu, failures = 0.0, None, 0
             while True:
                 if time.time() - checked >= 60:
                     checked = time.time()
@@ -301,13 +301,17 @@ class Duly:
                 try:
                     batch = notify.updates(int(self.store.setting("telegram_offset", "0")))
                     self.state["problems"].pop("bot", None)
+                    failures = 0
                 except notify.BadToken as exc:
                     self.state["problems"]["bot"] = f"{exc}. Add the token again."
                     time.sleep(30)
                     continue
-                except Exception as exc:
-                    self.state["problems"]["bot"] = f"Could not reach Telegram: {exc}"
-                    time.sleep(10)
+                except Exception as exc:  # the network dropped the connection, or Telegram is slow: try again
+                    failures += 1
+                    print(f"Telegram bot: {exc} (attempt {failures})", flush=True)
+                    if failures >= 4:  # only say so when it lasts, not for one dropped connection
+                        self.state["problems"]["bot"] = "Can't reach Telegram right now. Duly keeps trying."
+                    time.sleep(min(30, 3 * failures))
                     continue
                 if notify.token() != tok:  # a new bot was added meanwhile: these belong to the old one
                     continue
