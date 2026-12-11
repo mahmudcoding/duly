@@ -1,5 +1,5 @@
-"""Draws the Duly app icon as a macOS .iconset folder: the app's logo (a calendar with a check
-mark) in white on an indigo rounded square.
+"""Draws the Duly app icon as a macOS .iconset folder: one bold white check mark on a violet-to-indigo
+rounded square, nothing else (the logo the app and the slides use too).
 
     python make_icon.py build/AppIcon.iconset && iconutil -c icns build/AppIcon.iconset
 
@@ -14,12 +14,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 S, K, HALF = 1024, 4, 412  # macOS icon grid: an 824 px rounded square on a 1024 px canvas
-TOP, BOTTOM = (104, 96, 248), (61, 52, 205)  # indigo gradient
+TOP, BOTTOM = (124, 108, 255), (67, 56, 202)  # violet at the top left to indigo at the bottom right
 WHITE = (255, 255, 255)
-LINE = 50
-CAL = (284, 318, 740, 760, 86)  # calendar: left, top, right, bottom, corner radius
-RINGS = ((420, 250, 420, 372), (604, 250, 604, 372))
-CHECK = ((404, 566), (482, 644), (632, 494))
+LINE = 96
+CHECK = ((330, 522), (450, 642), (694, 398))  # short arm, corner, long arm: optically centred
 
 
 def squircle(size: int, half: float, n: float = 5.0) -> Image.Image:
@@ -45,29 +43,35 @@ def icon(weight: float = 1.0, shadow: bool = True) -> Image.Image:
         below.paste((20, 16, 80, 90), (0, q(12)), shape)
         out.alpha_composite(below.filter(ImageFilter.GaussianBlur(q(16))))
 
-    t = np.linspace(0, 1, s, dtype=np.float32)[:, None]
-    column = np.array(TOP, np.float32) * (1 - t) + np.array(BOTTOM, np.float32) * t
-    background = Image.fromarray(column.astype(np.uint8)[:, None, :]).resize((s, s)).convert("RGBA")
-    glow = (np.clip(1 - t / 0.55, 0, 1) * 26).astype(np.uint8)  # a soft light from the top
-    background.alpha_composite(Image.fromarray(np.dstack([np.full((s, 1), 255, np.uint8)] * 3 + [glow])).resize((s, s)))
-    out.paste(background, (0, 0), shape)
+    out.paste(gradient(s), (0, 0), shape)
 
-    glyph = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(glyph)
-    w = q(LINE * weight)
-    left, top, right, bottom, radius = CAL
-    d.rounded_rectangle((q(left) - w / 2, q(top) - w / 2, q(right) + w / 2, q(bottom) + w / 2), radius=q(radius) + w / 2, fill=WHITE)
-    d.rounded_rectangle((q(left) + w / 2, q(top) + w / 2, q(right) - w / 2, q(bottom) - w / 2), radius=max(1, q(radius) - w / 2),
-                        fill=(0, 0, 0, 0))
-    for x1, y1, x2, y2 in RINGS:
-        stroke(d, [(q(x1), q(y1)), (q(x2), q(y2))], w, WHITE)
-    stroke(d, [(q(x), q(y)) for x, y in CHECK], w * 1.08, WHITE)
-
-    lift = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    lift.paste((20, 16, 80, 110), (0, q(8)), glyph.getchannel("A"))
-    out.alpha_composite(lift.filter(ImageFilter.GaussianBlur(q(10))))
-    out.alpha_composite(glyph)
+    out.alpha_composite(check(s, weight))
     return out.resize((S, S), Image.BOX)
+
+
+def gradient(s: int) -> Image.Image:
+    """Diagonal violet-to-indigo, with a faint light from the top."""
+    x = np.linspace(0, 1, s, dtype=np.float32)
+    t = (x[None, :] + x[:, None]) / 2
+    rgb = np.array(TOP, np.float32) * (1 - t[..., None]) + np.array(BOTTOM, np.float32) * t[..., None]
+    rgb += (np.clip(1 - x[:, None] / 0.5, 0, 1) * 14)[..., None]
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).convert("RGBA")
+
+
+def check(s: int, weight: float = 1.0, scale: float = 1.0) -> Image.Image:
+    """The white check mark, with round ends, on a transparent canvas of s x s."""
+    q = lambda v: (512 + (v - 512) * scale) * s / S
+    glyph = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    stroke(ImageDraw.Draw(glyph), [(q(x), q(y)) for x, y in CHECK], LINE * weight * scale * s / S, WHITE)
+    return glyph
+
+
+def bot_picture(path: Path) -> None:
+    """The Telegram bot's picture: the same mark, full bleed, small enough for Telegram's round crop."""
+    s = S * K
+    pic = gradient(s)
+    pic.alpha_composite(check(s, 1.0, 0.95))
+    pic.convert("RGB").resize((640, 640), Image.LANCZOS).save(path)
 
 
 def main() -> None:
@@ -84,6 +88,7 @@ def main() -> None:
             weight = 1.5 if px <= 32 else 1.2 if px <= 64 else 1.0
             masters[weight].resize((px, px), Image.LANCZOS).save(out / f"icon_{size}x{size}{suffix}.png")
     masters[1.0].save(out.parent / "icon_preview.png")
+    bot_picture(out.parent / "bot_picture.png")
     print(f"icon written to {out} ({time.time() - started:.1f} s)")
 
 

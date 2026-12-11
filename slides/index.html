@@ -20,7 +20,7 @@
   .body { flex: 1; display: flex; align-items: center; min-height: 0; }
   .note { font-size: 20px; color: var(--faint); }
   svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; flex: none; color: #fff; font-size: 38px; }
+  .mark { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, #7c6cff, #4338ca); display: grid; place-items: center; flex: none; color: #fff; font-size: 38px; }
   .logo { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 32px; background: var(--c); flex: none; }
   .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--c); flex: none; }
   .arrow { color: var(--accent-2); font-size: 56px; display: grid; place-items: center; }
@@ -52,8 +52,8 @@
   .stage .cap small { display: block; font-size: 22px; color: var(--muted); font-weight: 550; margin-top: 6px; }
   .srcgrid { display: grid; grid-template-columns: 72px 72px; gap: 16px; }
   .chip { width: 190px; height: 190px; border-radius: 44px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 110px; }
-  .shot { border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(21, 22, 26, .12); width: 100%; display: block; }
-  .bubble { background: #fff; border: 1px solid var(--line); border-radius: 26px 26px 26px 8px; padding: 24px 28px; box-shadow: 0 24px 60px rgba(21, 22, 26, .10); font-size: 27px; line-height: 1.45; width: 100%; white-space: nowrap; }
+  .shot { border-radius: 18px; border: 1px solid var(--line); width: 100%; display: block; }
+  .bubble { background: #fff; border: 1px solid var(--line); border-radius: 26px 26px 26px 8px; padding: 24px 28px; font-size: 27px; line-height: 1.45; width: 100%; white-space: nowrap; }
   .bubble .who { display: flex; align-items: center; gap: 12px; font-weight: 750; font-size: 22px; margin-bottom: 12px; }
   .bubble .who .mark { width: 38px; height: 38px; border-radius: 11px; font-size: 22px; }
   .bubble b { color: #dc3b3b; }
@@ -85,7 +85,7 @@
 
   /* plans */
   .plan { border-radius: 32px; padding: 56px 60px; background: var(--soft); display: flex; flex-direction: column; gap: 30px; justify-content: center; }
-  .plan.pro { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); }
+  .plan.pro { background: var(--accent-soft); border: 3px solid var(--accent); }
   .plan .name { font-size: 34px; font-weight: 800; }
   .plan.pro .name { color: var(--accent); }
   .plan .price { font-size: 84px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
@@ -113,8 +113,8 @@
   .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; margin-top: 56px; }
   .timeline::before { content: ""; position: absolute; left: 14px; right: 14px; top: 13px; height: 4px; background: var(--line); border-radius: 2px; }
   .ev { position: relative; padding-top: 50px; padding-right: 28px; }
-  .ev::before { content: ""; position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 7px #fff; }
-  .ev.next::before { background: #fff; box-shadow: 0 0 0 7px #fff, inset 0 0 0 5px var(--accent); }
+  .ev::before { content: ""; position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); }
+  .ev.next::before { background: #fff; border: 5px solid var(--accent); box-sizing: border-box; }
   .ev b { display: block; font-size: 22px; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; }
   .ev span { font-size: 29px; font-weight: 650; line-height: 1.25; }
   .path { display: grid; grid-template-columns: 1fr 80px 1fr 80px 1fr; align-items: stretch; width: 100%; }
@@ -129,7 +129,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute">
   <defs>
-    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M3.2 12.5 9 18.3 20.8 6.5" stroke-width="4.4"/></symbol>
     <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>

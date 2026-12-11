@@ -255,7 +255,7 @@ async function remindersPage(view) {
     </div>
     <h2>Sent</h2>
     ${list.length ? `<div class="bubbles">${list.map((r) => `<div class="bubble ${fresh("r" + r.id)}">
-        <div class="from"><span class="mark"><svg viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg></span>Duly</div>
+        <div class="from"><span class="mark"><svg viewBox="0 0 24 24"><path d="M3.2 12.5 9 18.3 20.8 6.5" stroke-width="4.4"/></svg></span>Duly</div>
         <div class="body">${esc(r.text)}</div><div class="sent">${hm(toDate(r.sent_at))} · ${esc(r.channels)}</div></div>`).join("")}</div>`
       : `<div class="panel empty"><b>No reminders yet</b></div>`}
   </div>`;

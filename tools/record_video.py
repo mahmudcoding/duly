@@ -86,7 +86,7 @@ window.pointer = (x, y, click) => {
   if (click) { setTimeout(() => p.style.transform = 'scale(.7)', 620); setTimeout(() => p.style.transform = 'none', 800); }
 };
 const MARK = `<svg viewBox="0 0 24 24" style="width:60%;height:60%;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round">
-  <path d="M8 2v3M16 2v3"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg>`;
+  <path d="M3.2 12.5 9 18.3 20.8 6.5" stroke-width="4.4"/></svg>`;
 window.titleCard = (show, end) => {  // not card(): the app has its own
   let c = document.getElementById('card');
   if (!c) {
@@ -96,7 +96,7 @@ window.titleCard = (show, end) => {  // not card(): the app has its own
     document.documentElement.appendChild(c);
   }
   c.innerHTML = `<div style="display:flex;align-items:center;gap:16px;font-size:64px;font-weight:800;letter-spacing:-.04em;color:#15161a">
-      <span style="width:76px;height:76px;border-radius:20px;background:#4f46e5;display:grid;place-items:center">${MARK}</span>Duly</div>
+      <span style="width:76px;height:76px;border-radius:20px;background:linear-gradient(135deg, #7c6cff, #4338ca);display:grid;place-items:center">${MARK}</span>Duly</div>
     <div style="font-size:28px;color:#6a6c76;font-weight:500">${end ? 'Every deadline, wherever it was announced.' : 'Never miss graded work, wherever it was announced.'}</div>
     ${end ? '<div style="margin-top:14px;font-size:18px;color:#a3a5ae;font-weight:600">Group 41 · MGMT401 Entrepreneurship · NewUU</div>' : ''}`;
   c.style.opacity = show ? 1 : 0; c.style.pointerEvents = show ? 'auto' : 'none';
@@ -120,7 +120,7 @@ window.botScene = (bot) => {
     <div style="position:absolute;left:580px;top:40px;width:440px;height:820px;border-radius:46px;background:#fff;border:1px solid #e1e2ea;
       box-shadow:0 30px 80px rgba(40,40,90,.16);overflow:hidden;display:flex;flex-direction:column">
       <div style="display:flex;align-items:center;gap:12px;padding:22px 22px 14px;border-bottom:1px solid #f1f1f5">
-        <span style="width:40px;height:40px;border-radius:12px;background:#4f46e5;display:grid;place-items:center">${MARK}</span>
+        <span style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg, #7c6cff, #4338ca);display:grid;place-items:center">${MARK}</span>
         <div><div style="font-weight:700;font-size:17px">Duly</div><div style="font-size:13px;color:#6a6c76">bot · @${bot}</div></div></div>
       <div id="msgs" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px;background:#f1f2f7;overflow:hidden"></div>
       <div style="display:flex;align-items:center;gap:10px;padding:12px 16px 20px;border-top:1px solid #f1f1f5">
