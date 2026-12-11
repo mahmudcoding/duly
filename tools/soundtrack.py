@@ -17,13 +17,20 @@ from pathlib import Path
 import numpy as np
 
 SR = 48000
-BPM = 108
+BPM = 118
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 rng = np.random.default_rng(7)
 
-# C major: Cmaj9 - Am9 - Fmaj9 - G6, voiced close together so the chords flow
-CHORDS = [(48, [64, 67, 71, 74]), (45, [64, 67, 71, 72]), (41, [64, 67, 69, 72]), (43, [62, 67, 71, 76])]
+# C major, the classic upbeat C - G - Am - F, voiced close together so the chords flow
+CHORDS = [(48, [64, 67, 72, 74]), (43, [62, 67, 71, 74]), (45, [64, 69, 72, 76]), (41, [65, 69, 72, 76])]
+# a bright bell melody over it: (beat, note, beats), chord tones on the strong beats
+MELODY = [
+    [(0, 76, .5), (.5, 79, .5), (1, 81, .5), (1.5, 79, 1), (3, 76, .5), (3.5, 74, .5)],
+    [(0, 74, .5), (.5, 79, .5), (1, 79, .5), (1.5, 81, .5), (2, 79, 1.5), (3.5, 74, .5)],
+    [(0, 76, .5), (.5, 81, .5), (1, 84, .5), (1.5, 81, 1), (3, 79, .5), (3.5, 76, .5)],
+    [(0, 81, .5), (.5, 79, .5), (1, 77, .5), (1.5, 76, 1), (3, 74, .5), (3.5, 72, .5)],
+]
 
 
 def hz(n: float) -> float:
@@ -92,7 +99,7 @@ def reverb(x: np.ndarray, seconds: float = 1.9, mix: float = 0.22) -> np.ndarray
 
 def music(length: float) -> np.ndarray:
     n = int(length * SR)
-    keys, pad, pluck, bass, drums = (np.zeros((n, 2)) for _ in range(5))
+    keys, pad, pluck, bass, drums, bell = (np.zeros((n, 2)) for _ in range(6))
     final = max(BAR * 2, np.floor((length - 2.8) / BAR) * BAR)  # the last chord rings out under the end card
     bars = int(final / BAR)
     for b in range(bars + 1):
@@ -114,6 +121,9 @@ def music(length: float) -> np.ndarray:
             for k, m in enumerate(notes):
                 place(keys, tone(hz(m), dur * BEAT + .25, [1, .45, .18, .07], .004, .55, .12), start + beat * BEAT,
                       .085 * vel, (k - 1.5) * .25)
+        if not intro and ((b - 2) // 4) % 2 == 0:  # the melody, every other four bars
+            for beat, m, dur in MELODY[b % 4]:
+                place(bell, tone(hz(m), dur * BEAT + .5, [1, .35, .15, .08], .004, .38, .2), start + beat * BEAT, .1)
         arp = [notes[i] + 12 for i in (0, 1, 2, 3, 2, 1, 2, 3)]
         for i, m in enumerate(arp):  # pluck arpeggio in eighth notes, with an echo
             at = start + i * BEAT / 2
@@ -136,12 +146,14 @@ def music(length: float) -> np.ndarray:
                 place(drums, clap(), start + beat * BEAT, .26, .05)
         for i in range(8):
             place(drums, hat(.028 if i % 2 == 0 else .045), start + i * BEAT / 2, .032 if i % 2 == 0 else .058, .35)
+        for i in range(16):  # a soft shaker in sixteenths: energy
+            place(drums, hat(.012), start + i * BEAT / 4, .014 + .008 * (i % 4 == 2), -.4)
 
     # make room for the kick: other parts dip briefly on every beat of the main part
     t = np.arange(n) / SR
     phase = np.mod(t, BEAT)
     duck = 1 - .32 * np.exp(-phase / .11) * ((t >= 2 * BAR) & (t < final))
-    wet = reverb(keys + pad + pluck * 1.1, 2.1, .3) * duck[:, None]
+    wet = reverb(keys + pad + pluck * 1.1 + bell, 2.1, .3) * duck[:, None]
     mix = wet + bass * duck[:, None] + reverb(drums, .8, .1)
     fade_in = np.clip(t / .25, 0, 1)
     fade_out = np.clip((length - t) / .9, 0, 1)
@@ -214,13 +226,14 @@ def main() -> None:
     speaking = smooth(speaking.astype(float), int(.4 * SR)) > 0  # bridge the short pauses between words
     ramp = smooth(speaking.astype(float), int(.2 * SR))
     track *= (10 ** ((MUSIC_DB + DUCK_DB * ramp) / 20))[:, None]
-    talk = np.abs(voice[:, 0]) > 0
-    print(f"levels: voice {20 * np.log10(rms(voice[talk, 0])):.1f} dB, music under it "
-          f"{20 * np.log10(rms(track[speaking, 0])):.1f} dB, music alone {20 * np.log10(rms(track[~speaking, 0])):.1f} dB", flush=True)
+    if lines:
+        talk = np.abs(voice[:, 0]) > 0
+        print(f"levels: voice {20 * np.log10(rms(voice[talk, 0])):.1f} dB, music under it "
+              f"{20 * np.log10(rms(track[speaking, 0])):.1f} dB, music alone {20 * np.log10(rms(track[~speaking, 0])):.1f} dB", flush=True)
     mix = track + voice + sfx
     peak = np.max(np.abs(mix))
     mix = np.tanh(mix * (.95 / peak)) / np.tanh(.95)  # soft limit
-    mix *= 10 ** (-1.5 / 20) / np.max(np.abs(mix))
+    mix *= 10 ** ((-1.5 if lines else -6) / 20) / np.max(np.abs(mix))  # music alone: about -16 LUFS, not loud
     pcm = (np.clip(mix, -1, 1) * 32767).astype("<i2")
     with wave.open(str(out), "wb") as w:
         w.setnchannels(2)

@@ -6,8 +6,9 @@ It never touches the running app, its data or the Telegram bot: it copies data/d
 scratch folder, runs a second Duly server on port 8020 over that copy (it reads no source and
 sends nothing to Telegram), and drives it in a headless Chrome. Gemma (Ollama) really reads the
 messages again on camera (that part is sped up). The Telegram scene shows the bot's real replies,
-made by Duly's own code. The voiceover is the Mac's own speech (say; DULY_VOICE picks the voice), and
-every scene lasts at least as long as its line. tools/soundtrack.py adds quiet music and interface
+made by Duly's own code. The voiceover is Kokoro, an open-source neural voice, when its environment
+exists (out/tts, see tools/tts_kokoro.py; DULY_VOICE picks the voice, af_heart by default); otherwise
+the Mac's own say. Every scene lasts at least as long as its line. tools/soundtrack.py adds quiet music and interface
 sounds under the voice; ffmpeg joins them.
 Private mail stays out: only the university's official emails are shown.
 """
@@ -45,16 +46,20 @@ PORT = 8020
 BASE = f"http://127.0.0.1:{PORT}"
 W, H, SCALE, FPS = 1600, 900, 1.2, 30
 OFFICIAL_MAIL = ("Registrar Office",)
-VOICE = os.environ.get("DULY_VOICE", "Aman (English (India))")
-NARRATION = {  # one line per scene ("Hero" is how HeRo is said)
-    "title": "Meet Duly.",
-    "sources": "Log in once to Hero, your university email, Classroom, and Telegram.",
-    "reading": "Gemma, an AI running on your own laptop, reads every announcement and lecture file, and finds the deadlines.",
-    "deadlines": "Every deadline lands in one list, and the same task from two places is merged.",
-    "reminders": "Duly reminds you three days, one day, and three hours before.",
-    "bot": "And in Telegram, forward any announcement to the bot, and it finds the deadline for you.",
-    "end": "Duly. Never miss a deadline again.",
+TTS_PYTHON = os.environ.get("DULY_TTS_PYTHON") or next((str(p) for p in [ROOT / "out" / "tts" / "bin" / "python"] if p.exists()), "")
+VOICE = os.environ.get("DULY_VOICE") or ("af_heart" if TTS_PYTHON else "Samantha")
+NARRATION = {  # one line per scene, said with energy ("Hero" is how HeRo is said)
+    "title": "Meet Duly!",
+    "sources": "Just log in once: Hero, your university email, Classroom, and Telegram!",
+    "reading": "Gemma, an AI right on your laptop, reads every announcement and lecture file, and finds your deadlines!",
+    "deadlines": "Every deadline, in one simple list. Posted twice? Merged into one!",
+    "reminders": "Duly reminds you three days, one day, and three hours before!",
+    "bot": "And in Telegram, just forward any announcement, and the bot finds the deadline for you!",
+    "end": "Duly. Never miss a deadline again!",
 }
+SPEED = os.environ.get("DULY_VOICE_SPEED", "1.12")  # Kokoro, a little faster than normal: livelier
+VOICEOVER = os.environ.get("DULY_VOICEOVER") == "1"  # off: the video has music only
+SOUNDS = os.environ.get("DULY_SOUNDS") == "1"  # interface clicks and pops, off by default
 
 OVERLAY_JS = """
 window.cap = (html, note) => {
@@ -64,7 +69,7 @@ window.cap = (html, note) => {
     el.style.cssText = 'position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:rgba(21,22,26,.93);color:#fff;'
       + 'padding:15px 26px;border-radius:15px;font:600 23px/1.3 -apple-system,system-ui;letter-spacing:-.01em;z-index:99;'
       + 'box-shadow:0 12px 32px rgba(0,0,0,.18);transition:opacity .3s;white-space:nowrap;text-align:center;pointer-events:none';
-    document.body.appendChild(el);
+    document.documentElement.appendChild(el);
   }
   el.style.opacity = html ? 1 : 0;
   if (html) el.innerHTML = html + (note ? `<div style="font-size:14px;font-weight:500;opacity:.6;margin-top:3px">${note}</div>` : '');
@@ -75,7 +80,7 @@ window.pointer = (x, y, click) => {
     p = document.createElement('div'); p.id = 'ptr';
     p.style.cssText = 'position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(21,22,26,.55);'
       + 'border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:100;transition:left .6s ease,top .6s ease,transform .15s;left:1500px;top:700px;pointer-events:none';
-    document.body.appendChild(p);
+    document.documentElement.appendChild(p);
   }
   p.style.left = x + 'px'; p.style.top = y + 'px';
   if (click) { setTimeout(() => p.style.transform = 'scale(.7)', 620); setTimeout(() => p.style.transform = 'none', 800); }
@@ -88,7 +93,7 @@ window.titleCard = (show, end) => {  // not card(): the app has its own
     c = document.createElement('div'); c.id = 'card';
     c.style.cssText = 'position:fixed;inset:0;z-index:101;display:flex;flex-direction:column;align-items:center;justify-content:center;'
       + 'gap:18px;background:#fff;transition:opacity .45s;font-family:-apple-system,system-ui';
-    document.body.appendChild(c);
+    document.documentElement.appendChild(c);
   }
   c.innerHTML = `<div style="display:flex;align-items:center;gap:16px;font-size:64px;font-weight:800;letter-spacing:-.04em;color:#15161a">
       <span style="width:76px;height:76px;border-radius:20px;background:#4f46e5;display:grid;place-items:center">${MARK}</span>Duly</div>
@@ -112,7 +117,7 @@ window.botScene = (bot) => {
       #bot .line b { color: #4f46e5; }
       @keyframes botin { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
     </style>
-    <div style="position:absolute;left:250px;top:40px;width:440px;height:820px;border-radius:46px;background:#fff;border:1px solid #e1e2ea;
+    <div style="position:absolute;left:580px;top:40px;width:440px;height:820px;border-radius:46px;background:#fff;border:1px solid #e1e2ea;
       box-shadow:0 30px 80px rgba(40,40,90,.16);overflow:hidden;display:flex;flex-direction:column">
       <div style="display:flex;align-items:center;gap:12px;padding:22px 22px 14px;border-bottom:1px solid #f1f1f5">
         <span style="width:40px;height:40px;border-radius:12px;background:#4f46e5;display:grid;place-items:center">${MARK}</span>
@@ -122,16 +127,21 @@ window.botScene = (bot) => {
         <div style="flex:1;padding:10px 16px;border-radius:999px;background:#f1f2f7;color:#a3a5ae;font-size:15px">Message</div>
         <span style="width:38px;height:38px;border-radius:50%;background:#4f46e5"></span></div>
     </div>
-    <div style="position:absolute;left:800px;top:250px;width:640px;display:flex;flex-direction:column;gap:22px">
-      <div style="font-size:52px;font-weight:800;letter-spacing:-.03em">Reminders in Telegram</div>
-      <div class="line" id="l1">A message <b>3 days, 1 day and 3 hours</b> before each deadline</div>
-      <div class="line" id="l2">Forward any announcement: <b>Duly finds the deadline</b></div>
-      <div class="line" id="l3"><b>/upcoming</b> shows what's due</div>
-    </div>`;
-  document.body.appendChild(o);
+</div>`;
+  document.documentElement.appendChild(o);
   requestAnimationFrame(() => (o.style.opacity = 1));
 };
-window.botLine = (id) => document.getElementById(id).classList.add('on');
+window.botLine = (id) => document.getElementById(id)?.classList.add('on');
+window.zoomTo = (sel, scale, top) => {  // move the camera onto one part of the app
+  const el = document.querySelector(sel); if (!el) return;
+  const r = el.getBoundingClientRect(), b = document.body;
+  const cx = r.left + r.width / 2, cy = top ? r.top + Math.min(r.height, innerHeight / scale) / 2 : r.top + r.height / 2;
+  const tx = Math.min(0, Math.max(innerWidth * (1 - scale), innerWidth / 2 - cx * scale));
+  const ty = Math.min(0, Math.max(innerHeight * (1 - scale), innerHeight / 2 - cy * scale));
+  b.style.transition = 'transform 1s cubic-bezier(.4,0,.2,1)'; b.style.transformOrigin = '0 0';
+  b.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+};
+window.unzoom = () => { document.body.style.transform = 'none'; };
 window.botSay = (html, me, fwd) => {
   const b = document.createElement('div');
   b.className = 'b' + (me ? ' me' : '');
@@ -178,12 +188,19 @@ def start_server(store: Store):
 
 
 def narrate() -> dict[str, tuple[Path, float]]:
-    """Each line spoken by the Mac, as 48 kHz WAV without the silence around it: {scene: (file, seconds)}."""
+    """Each line spoken, as 48 kHz WAV without the silence around it: {scene: (file, seconds)}."""
     import wave
-    out = {}
-    for key, line in NARRATION.items():
-        raw, wav = WORK / f"voice-{key}.aiff", WORK / f"voice-{key}.wav"
-        subprocess.run(["say", "-v", VOICE, "-r", "178", "-o", str(raw), line], check=True)
+    out, raws = {}, {}
+    if TTS_PYTHON:  # Kokoro, in its own Python environment
+        subprocess.run([TTS_PYTHON, str(ROOT / "tools" / "tts_kokoro.py"), VOICE, str(WORK / "kokoro"), SPEED],
+                       input=json.dumps(NARRATION), text=True, check=True)
+        raws = {key: WORK / "kokoro" / f"{key}.wav" for key in NARRATION}
+    else:  # the Mac's own voices
+        for key, line in NARRATION.items():
+            raws[key] = WORK / f"voice-{key}.aiff"
+            subprocess.run(["say", "-v", VOICE, "-r", "178", "-o", str(raws[key]), line], check=True)
+    for key, raw in raws.items():
+        wav = WORK / f"voice-{key}.wav"
         trim = "silenceremove=start_periods=1:start_threshold=-50dB"
         subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-af",
                         f"{trim},areverse,{trim},areverse", "-ar", "48000", "-ac", "1", str(wav)], check=True)
@@ -250,7 +267,8 @@ async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
         """A scene starts: its line is spoken from here."""
         print(f"scene: {key}", flush=True)
         starts[key] = time.monotonic()
-        sounds.append((starts[key] + 0.25, "voice", str(voice[key][0])))
+        if voice[key][0]:
+            sounds.append((starts[key] + 0.25, "voice", str(voice[key][0])))
 
     async def hold(key: str, at_least: float) -> None:
         """Stay on the scene until it has lasted `at_least` seconds of video and its line has been spoken."""
@@ -299,13 +317,15 @@ async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
         await hold("title", 2.6)
         sound("whoosh")
         await page.evaluate("titleCard(false, false)")
-        await page.evaluate("cap('Log in once: HeRo, university email, Classroom and Telegram')")
-        scene("sources")
-        await hold("sources", 3.3)
+        scene("sources")  # HeRo, Gmail and Classroom, Telegram: connected
+        await page.wait_for_timeout(600)
+        await page.evaluate("zoomTo('.sources', 1.45)")
+        await hold("sources", 3.8)
+        await page.evaluate("unzoom()")
+        await page.wait_for_timeout(900)
 
-        scene("reading")  # Gemma reads everything again (sped up)
+        scene("reading")  # Gemma reads everything again (sped up), deadlines appear in the inbox
         await go("deadlines")
-        await page.evaluate("cap('Duly reads every new message and file')")
         btn = await page.wait_for_selector("#sync")
         box = await btn.bounding_box()
         await page.evaluate(f"pointer({box['x'] + box['width'] / 2}, {box['y'] + box['height'] / 2}, true)")
@@ -314,7 +334,9 @@ async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
         await page.click("#sync")
         await page.wait_for_timeout(800)
         await go("inbox")
-        await page.evaluate("cap('Gemma 4 finds the graded work, on your own laptop', '20× speed')")
+        await page.wait_for_timeout(600)
+        await page.evaluate("zoomTo('.page', 1.3, true)")
+        await page.wait_for_timeout(1100)
         segment(20.0)
         started, last = time.monotonic(), -10.0
         while overview()["sync"]["running"]:
@@ -325,48 +347,43 @@ async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
         await page.wait_for_timeout(1500)
         talk = bot_messages(duly)  # the bot's replies, made now while the video runs fast
         segment(1.0)
-        await page.wait_for_timeout(1300)  # the finished inbox, at normal speed
+        await page.wait_for_timeout(1600)  # the finished inbox, at normal speed
         await hold("reading", 0)
+        await page.evaluate("unzoom()")
+        await page.wait_for_timeout(900)
 
-        scene("deadlines")
+        scene("deadlines")  # one list; the same task from two places is one deadline
         await go("deadlines")
-        await page.evaluate("cap('Every deadline in one list. The same task from two places is merged')")
-        await page.wait_for_timeout(1200)
+        await page.wait_for_timeout(900)
+        await page.evaluate("zoomTo('.page', 1.25, true)")
+        await page.wait_for_timeout(1300)
         merged = await page.evaluate("""(() => { const r = [...document.querySelectorAll('.dl')].find(x => x.querySelectorAll('.src').length > 1)
             || document.querySelector('.dl'); if (!r) return null; const b = r.querySelector('.srcs').getBoundingClientRect();
             return [b.x + b.width / 2, b.y + b.height / 2]; })()""")
         if merged:
-            await page.evaluate(f"pointer({merged[0]}, {merged[1] + 18}, false)")
-        await hold("deadlines", 4.8)
+            await page.evaluate(f"pointer({merged[0]}, {merged[1] + 22}, false)")
+        await hold("deadlines", 5.2)
+        await page.evaluate("unzoom(); pointer(1700, 1000, false)")
 
-        scene("reminders")
-        await go("reminders")
-        await page.evaluate("cap('Reminders 3 days, 1 day and 3 hours before')")
-        await hold("reminders", 3.6)
-
-        await page.evaluate("cap('')")
-        scene("bot")
+        scene("bot")  # the Telegram bot: a reminder, a forwarded announcement, /upcoming
         sound("whoosh")
         await page.evaluate(f"botScene({json.dumps(talk['bot'])})")
-        await page.wait_for_timeout(650)
-        await page.evaluate("botLine('l1')")
+        await page.wait_for_timeout(700)
         await page.evaluate(f"botSay({json.dumps(talk['reminder'])})")
         sound("pop")
-        await page.wait_for_timeout(2100)
-        await page.evaluate("botLine('l2')")
+        await page.wait_for_timeout(2200)
         await page.evaluate(f"botSay({json.dumps(talk['forward'])}, true, {json.dumps(talk['channel'])})")
         sound("pop")
-        await page.wait_for_timeout(1250)
+        await page.wait_for_timeout(1300)
         await page.evaluate(f"botSay({json.dumps(talk['found'])})")
         sound("pop")
-        await page.wait_for_timeout(1900)
-        await page.evaluate("botLine('l3')")
+        await page.wait_for_timeout(2000)
         await page.evaluate("botSay('/upcoming', true)")
         sound("pop")
         await page.wait_for_timeout(800)
         await page.evaluate(f"botSay({json.dumps(talk['upcoming'])})")
         sound("pop")
-        await hold("bot", 9.0)
+        await hold("bot", 9.6)
 
         scene("end")
         sound("whoosh")
@@ -394,8 +411,12 @@ def main() -> None:
     frames_dir = WORK / "frames"
     frames_dir.mkdir()
     print(f"working in {WORK}", flush=True)
-    print(f"voiceover: {VOICE}", flush=True)
-    voice = narrate()
+    if VOICEOVER:
+        print(f"voiceover: {'Kokoro' if TTS_PYTHON else 'say'}, voice {VOICE}", flush=True)
+        voice = narrate()
+    else:
+        print("music only: no voiceover, no captions", flush=True)
+        voice = {key: (None, 0.0) for key in NARRATION}
     duly, server = start_server(prepare())
     print(f"video server on {BASE}, over a copy of the data", flush=True)
     segments, sounds = asyncio.run(record(frames_dir, duly, voice))
@@ -414,7 +435,7 @@ def main() -> None:
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-stats", "-f", "concat", "-safe", "0",
                     "-i", str(frames_dir / "list.txt"), "-vf", f"fps={FPS},scale=1920:1080:flags=lanczos,format=yuv420p",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "18", str(silent)], check=True)
-    events = [[round(video_time(t, segments), 3), *rest] for t, *rest in sounds]
+    events = [[round(video_time(t, segments), 3), *rest] for t, *rest in sounds if rest[0] == "voice" or SOUNDS]
     (WORK / "events.json").write_text(json.dumps(events))
     subprocess.run([sys.executable, str(ROOT / "tools" / "soundtrack.py"), str(WORK / "sound.wav"), f"{total:.3f}",
                     str(WORK / "events.json")], check=True)
