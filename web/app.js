@@ -67,26 +67,54 @@ async function deadlinesPage(view) {
     openUrl(byId.get(b.dataset.d).sources.find((x) => x.source === b.dataset.s && x.url))));
 }
 
+let inboxFilter = "all";  // "all" | "due": only the messages that hold a deadline
+const GREETING = /^(dear\s+[^,.!\n]{0,30}[,.!]|hello[^,.!\n]{0,20}[,.!]|hi\b[^,.!\n]{0,20}[,.!]|assalomu alaykum[^,.!\n]{0,30}[,.!])\s*/i;
+
+function headline(m) {  // one line that says what a message is
+  if (m.source === "email") { const s = m.text.match(/^Subject: ([^\n]+)/); if (s) return s[1].trim(); }
+  if (m.source === "hero" && m.sender && m.sender !== "HeRo") return m.sender.replace(/\.(pdf|docx|pptx|txt|md)$/i, "");
+  const body = m.text.replace(/^Subject: [^\n]*\n+/, "").trim().replace(GREETING, "");
+  return (body.match(/^[^\n]*?[.!?](?=\s|$)/) || [body.split("\n")[0]])[0];
+}
+
+function daysAgo(s) {
+  const d = toDate(s), now = toDate(overview.now);
+  return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+}
+const when = (s) => { const n = daysAgo(s), d = toDate(s); return n <= 0 ? hm(d) : n === 1 ? "Yesterday" : n < 7 ? DAY[d.getDay()] : `${d.getDate()} ${MON[d.getMonth()]}`; };
+const dayGroup = (s) => { const n = daysAgo(s); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? "This week" : "Earlier"; };
+
 async function inboxPage(view) {
-  const msgs = await api("/api/inbox");
-  const result = (m) => {
-    if (m.found.length) return m.found.map((f) => `<div class="found ${fresh("f" + m.id + f.code)}">${esc(f.name)} · ${esc(f.task)}<small>Due ${short(f.due_at)}</small></div>`).join("");
-    if (m.status === "reading") return `<div class="reading"><div class="spin"></div>Reading…</div>`;
-    if (m.status === "done") return `<div class="none">No graded work</div>`;
-    if (m.status === "failed") return `<div class="none">Could not read</div>`;
-    return `<div class="waiting">Waiting</div>`;
+  const all = await api("/api/inbox");
+  const msgs = inboxFilter === "due" ? all.filter((m) => m.found.length) : all;
+  const now = toDate(overview.now);
+  const right = (m) => {
+    if (m.found.length) return m.found.map((f) => `<span class="due ${toDate(f.due_at) < now ? "past" : ""} ${fresh("f" + m.id + f.code)}">${short(f.due_at)}</span>`).join("");
+    if (m.status === "reading") return `<span class="reading"><span class="spin"></span>Reading</span>`;
+    if (m.status === "failed") return `<span class="none">Could not read</span>`;
+    return "";
   };
+  const groups = [];
+  for (const m of msgs) {
+    const g = dayGroup(m.sent_at);
+    if (!groups.length || groups[groups.length - 1][0] !== g) groups.push([g, []]);
+    groups[groups.length - 1][1].push(m);
+  }
+  const item = (m) => `<div class="item ${m.found.length ? "" : "quiet"}" data-m="${m.id}" title="Open the original">
+      <span class="ic" style="--c:var(--${m.source})">${LETTER[m.source] || "·"}</span>
+      <div class="c"><div class="t">${esc(m.found.length ? [...new Set(m.found.map((f) => f.task))].join(", ") : headline(m))}</div><div class="m">${esc(m.channel)} · ${when(m.sent_at)}</div></div>
+      <div class="r">${right(m)}</div></div>`;
   view.innerHTML = `<div class="page">
-    <header class="bar"><div><h1>Inbox</h1></div>${syncButton()}</header>
+    <header class="bar"><div><h1>Inbox</h1></div><div class="row-btns">
+      <div class="seg"><button data-f="all" class="${inboxFilter === "all" ? "on" : ""}">All</button><button data-f="due" class="${inboxFilter === "due" ? "on" : ""}">With deadlines</button></div>
+      ${syncButton()}</div></header>
     ${syncBar()}
-    ${msgs.length ? `<div class="panel">${msgs.map((m) => `<div class="msg">
-        <div>${srcButton(m.source, `data-m="${m.id}"`)}</div>
-        <div><div class="meta"><b>${esc(m.channel)}</b> · ${esc(m.sender)} · ${short(m.sent_at)}</div><div class="txt">${esc(m.text.replace(/^Subject: [^\n]*\n+/, ""))}</div></div>
-        <div class="result">${result(m)}</div></div>`).join("")}</div>`
-      : `<div class="panel empty"><b>Nothing read yet</b></div>`}
+    ${msgs.length ? groups.map(([g, ms]) => `<h2>${g}</h2><div class="panel">${ms.map(item).join("")}</div>`).join("")
+      : `<div class="panel empty"><b>${all.length ? "No deadlines in these messages" : "Nothing read yet"}</b></div>`}
   </div>`;
-  const byId = new Map(msgs.map((m) => [String(m.id), m]));
-  view.querySelectorAll("button.src[data-m]").forEach((b) => (b.onclick = () => openUrl(byId.get(b.dataset.m))));
+  const byId = new Map(all.map((m) => [String(m.id), m]));
+  view.querySelectorAll(".item[data-m]").forEach((r) => (r.onclick = () => openUrl(byId.get(r.dataset.m))));
+  view.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { inboxFilter = b.dataset.f; render(); }));
 }
 
 const IS_APP = !!window.webkit?.messageHandlers?.duly;
