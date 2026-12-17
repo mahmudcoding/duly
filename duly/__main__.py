@@ -12,7 +12,10 @@ if env.exists():
             key, value = line.split("=", 1)
             os.environ.setdefault(key.strip(), value.strip())
 
+from . import net  # noqa: E402
 from .app import create_app  # noqa: E402  (after .env is read)
+
+net.install()  # when this network's DNS cannot find a server, ask a public DNS
 
 
 def exit_with_app() -> None:

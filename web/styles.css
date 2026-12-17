@@ -88,6 +88,7 @@ button.src:hover { background: #e6e6ee; }
 .source-body { margin: 16px 0 0 62px; max-width: 620px; }
 .state.bad { color: var(--red); }
 .dot.bad { background: var(--red); }
+.dot.warn { background: #f59e0b; }
 .fields { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .fields input:not([type=checkbox]) { width: 100%; max-width: 420px; font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .fields input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }

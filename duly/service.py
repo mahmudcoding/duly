@@ -15,6 +15,7 @@ import secrets as pysecrets
 import threading
 import time
 import traceback
+import urllib.error
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,6 +33,7 @@ DEMO_INBOX = Path(__file__).with_name("demo_inbox.json")
 REMIND = [("3d", timedelta(days=3)), ("1d", timedelta(days=1)), ("3h", timedelta(hours=3))]
 FMT = "%Y-%m-%d %H:%M"
 EVERY = 30 * 60  # seconds between automatic reads
+RETRY = 3 * 60  # after a source could not be reached: the next try
 
 
 def ts(value: str) -> datetime:
@@ -62,6 +64,9 @@ class Duly:
                       "step": "", "problems": {}}
         self._lock = threading.Lock()
         self._remind_lock = threading.Lock()
+        self.login_needed: set[str] = set()  # sources whose login ended
+        self.failures: dict[str, int] = {}  # reads in a row that could not reach a source
+        self.retry_soon = False
         for m in json.loads(DEMO_INBOX.read_text()):  # demo messages already read: keep their links current
             self.store.run("update messages set url = ? where source = ? and channel = ? and sent_at = ? and text = ?",
                            m.get("url", ""), m["source"], m["channel"], m["sent_at"], m["text"])
@@ -82,9 +87,13 @@ class Duly:
         g = google.status()
         state["email"] = state["classroom"] = g
         problems = dict(self.state["problems"])
-        if state["hero"].get("expired") and not problems.get("hero"):
+        login = set(self.login_needed)
+        if state["hero"].get("expired"):
+            login.add("hero")
             problems["hero"] = "HeRo ended the session. Log in again."
-        return [{"id": k, **v, **state[k], "messages": counts.get(k, 0), "problem": problems.get(k)}
+        if login & {"email", "classroom"}:  # one Google sign-in for both
+            login |= {"email", "classroom"}
+        return [{"id": k, **v, **state[k], "messages": counts.get(k, 0), "problem": problems.get(k), "needs_login": k in login}
                 for k, v in SOURCES.items()]
 
     # ---- collecting ------------------------------------------------------------------------------
@@ -126,11 +135,20 @@ class Duly:
                 for m in step():
                     self._add(m)
                 problems.pop(source, None)
+                self.login_needed.discard(source)
+                self.failures.pop(source, None)
             except (hero.LoggedOut, google.NotSignedIn) as exc:
                 problems[source] = f"{exc}. Log in again."
-            except Exception as exc:
-                problems[source] = f"Could not read: {exc}"
+                self.login_needed.add(source)
+            except Exception as exc:  # the network, or the service itself: try again in a few minutes
                 traceback.print_exc()
+                self.failures[source] = self.failures.get(source, 0) + 1
+                self.retry_soon = True
+                if self.failures[source] >= 2:  # once is common (the Mac just woke up): say so only when it lasts
+                    name = SOURCES[source]["name"]
+                    offline = isinstance(exc, OSError) and not isinstance(exc, urllib.error.HTTPError)
+                    problems[source] = f"Can't reach {name} right now. Duly keeps trying." if offline \
+                        else f"{name} is not answering right now. Duly keeps trying."
         if self.demo():
             for m in json.loads(DEMO_INBOX.read_text()):
                 self._add(m)
@@ -159,7 +177,8 @@ class Duly:
             time.sleep(60)  # after login: let the network and Ollama come up first
             while True:
                 self.keep_sessions()
-                if self.stale(EVERY) and not self.demo():
+                if (self.stale(EVERY) or (self.retry_soon and self.stale(RETRY))) and not self.demo():
+                    self.retry_soon = False
                     self.sync_async()
                 time.sleep(60)
         threading.Thread(target=loop, daemon=True).start()

@@ -117,7 +117,8 @@ const LOCK = `<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10"
 let tgStep = "";       // Telegram login: "" | "code" | "password" | "chats"
 
 function stateLine(s, extra = "") {
-  if (s.problem) return `<div class="state bad"><span class="dot bad"></span>${esc(s.problem)}</div>`;
+  const kind = s.needs_login ? "bad" : "warn";  // a login that ended, or the network for a while
+  if (s.problem) return `<div class="state ${kind}"><span class="dot ${kind}"></span>${esc(s.problem)}</div>`;
   if (!s.connected) return `<div class="state"><span class="dot"></span>Not connected</div>`;
   return `<div class="state"><span class="dot ok"></span>Connected${s.account ? ` as ${esc(s.account)}` : ""}${extra}</div>`;
 }
@@ -136,7 +137,7 @@ async function sourcesPage(view) {
 
   const heroBody = !IS_APP
     ? `<p class="muted">Open <b>Duly.app</b> to log in to HeRo.</p>`
-    : hero.connected && !hero.problem && !hero.expired
+    : hero.connected && !hero.needs_login
       ? `<div class="row-btns"><button data-act="hero-login">Log in again</button><button class="quiet" data-act="hero-off">Disconnect</button></div>`
       : hero.account  // the session ended: one click, with the login saved on this Mac
         ? `<div class="row-btns"><button class="primary" data-act="hero-login">Log in again</button><button class="quiet" data-act="hero-off">Disconnect</button></div>`
@@ -148,7 +149,7 @@ async function sourcesPage(view) {
         </form>`;
   const heroExtra = count(overview.files_read, "file");
 
-  const gBody = g.connected && !g.problem
+  const gBody = g.connected && !g.needs_login
     ? `<div class="row-btns"><button data-act="google-start">Sign in again</button><button class="quiet" data-act="google-off">Disconnect</button></div>`
     : !g.client
       ? `<ol class="steps-list">
@@ -159,7 +160,7 @@ async function sourcesPage(view) {
   const gExtra = (g.expires ? ` · sign-in ends ${short(g.expires)}` : "") + count(by.email.messages, "email");
 
   let tgBody;
-  if (tg.connected && !tg.problem && tgStep !== "chats") {
+  if (tg.connected && !tg.needs_login && tgStep !== "chats") {
     tgBody = `<div class="row-btns"><button data-act="tg-chats">Choose chats (${tg.chats})</button><button class="quiet" data-act="tg-off">Disconnect</button></div>`;
   } else if (tgStep === "chats") {
     tgBody = `<div id="tg-chats" class="chat-list"><div class="muted">Loading your groups and channels…</div></div>`;
