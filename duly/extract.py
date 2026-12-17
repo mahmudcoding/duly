@@ -16,7 +16,7 @@ import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from .sources.files import DATEISH
+from .sources.files import DATEISH, MONTH
 
 OLLAMA = os.environ.get("DULY_OLLAMA", "http://127.0.0.1:11434")
 MODEL = os.environ.get("DULY_MODEL", "gemma4:e2b")
@@ -84,8 +84,7 @@ def _ask(messages: list[dict]) -> dict:
 
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
-                       r"|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b")
+DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MONTH + r"|\b" + MONTH + r"\.?\s+(\d{1,2})\b")
 CLOCK = re.compile(r"\b(\d{1,2})[:.](\d{2})\b")
 
 
@@ -99,10 +98,11 @@ def _date(item: dict, sent: datetime) -> datetime | None:
     wd = next((i for i, name in enumerate(WEEKDAYS) if name in quote), None)
     if m := DAY_MONTH.search(quote):  # "13 December", "December 14", "Dec 14"
         day = int(m.group(1) or m.group(4))
-        month = MONTHS.index(m.group(2) or m.group(3)) + 1
-        year = sent.year + (1 if month < sent.month - 6 else 0)
+        month = MONTHS.index((m.group(2) or m.group(3))[:3]) + 1
         try:
-            due = datetime(year, month, day, *((due.hour, due.minute) if due else (23, 59)))
+            due = datetime(sent.year, month, day, *((due.hour, due.minute) if due else (23, 59)))
+            if due < sent - timedelta(days=183):  # half a year back: the date is next year ("3 June", written in December)
+                due = due.replace(year=sent.year + 1)
         except ValueError:
             pass
     elif wd is not None:  # "this Sunday"

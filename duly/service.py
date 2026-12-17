@@ -81,7 +81,10 @@ class Duly:
         state = {"hero": hero.status(), "telegram": telegram.status()}
         g = google.status()
         state["email"] = state["classroom"] = g
-        return [{"id": k, **v, **state[k], "messages": counts.get(k, 0), "problem": self.state["problems"].get(k)}
+        problems = dict(self.state["problems"])
+        if state["hero"].get("expired") and not problems.get("hero"):
+            problems["hero"] = "HeRo ended the session. Log in again."
+        return [{"id": k, **v, **state[k], "messages": counts.get(k, 0), "problem": problems.get(k)}
                 for k, v in SOURCES.items()]
 
     # ---- collecting ------------------------------------------------------------------------------
@@ -102,6 +105,7 @@ class Duly:
         seen_ids = {k.split("|", 1)[1] for k in seen}
         problems = self.state["problems"]
         steps = []
+        self.keep_sessions()
         if hero.token():  # every course, lecture and lab at most every 3 hours; announcements every time
             full = time.time() - float(self.store.setting("hero_full_at", "0")) > 3 * 3600
 
@@ -140,9 +144,18 @@ class Duly:
         threading.Thread(target=self.sync, daemon=True).start()
         return True
 
+    def keep_sessions(self) -> None:
+        """Renew the HeRo session before it ends, so the student does not have to log in again."""
+        try:
+            if hero.renew():
+                print(f"HeRo session renewed, now until {hero.status()['expires']}", flush=True)
+        except Exception as exc:
+            print(f"HeRo session not renewed: {exc}", flush=True)
+
     def every_half_hour(self) -> None:
         def loop():
             while True:
+                self.keep_sessions()
                 time.sleep(EVERY)
                 if not self.demo():
                     self.sync_async()

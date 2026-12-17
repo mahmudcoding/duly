@@ -23,9 +23,11 @@ BOOK_PAGES, BOOK_CHARS = 60, 150_000
 KEYWORDS = re.compile(
     r"\b(deadline|due|submit\w*|submission|hand(ed)? in|no later than|exam\w*|quiz\w*|midterm|final exam|"
     r"defen[cs]e|срок\w*|сдать|сдача|дедлайн|экзамен\w*|muddat\w*|topshir\w*|imtihon\w*)\b", re.I)
+# a month name, whole or shortened ("Dec", "Dec.", "December"), but not a word that starts like one ("marks", "decide")
+MONTH = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])"
 DATEISH = re.compile(
-    r"\b(\d{1,2}[./]\d{1,2}([./]\d{2,4})?|\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|"
-    r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|monday|tuesday|wednesday|thursday|friday|"
+    r"\b(\d{1,2}[./]\d{1,2}([./]\d{2,4})?|\d{1,2}(st|nd|rd|th)?\s+(of\s+)?" + MONTH + "|"
+    + MONTH + r"\.?\s+\d{1,2}|monday|tuesday|wednesday|thursday|friday|"
     r"saturday|sunday|tomorrow|tonight|today|next week|end of (the )?week)\b", re.I)
 
 

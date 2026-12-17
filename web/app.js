@@ -136,15 +136,17 @@ async function sourcesPage(view) {
 
   const heroBody = !IS_APP
     ? `<p class="muted">Open <b>Duly.app</b> to log in to HeRo.</p>`
-    : hero.connected && !hero.problem
+    : hero.connected && !hero.problem && !hero.expired
       ? `<div class="row-btns"><button data-act="hero-login">Log in again</button><button class="quiet" data-act="hero-off">Disconnect</button></div>`
+      : hero.account  // the session ended: one click, with the login saved on this Mac
+        ? `<div class="row-btns"><button class="primary" data-act="hero-login">Log in again</button><button class="quiet" data-act="hero-off">Disconnect</button></div>`
       : `<form class="fields" id="hero-form">
           <input name="login" placeholder="HeRo login (email)" autocomplete="username">
           <input name="password" type="password" placeholder="Password" autocomplete="current-password">
           <label class="check-line"><input type="checkbox" name="remember" checked> Remember on this Mac</label>
           <button class="primary">Log in to HeRo</button>
         </form>`;
-  const heroExtra = (hero.expires ? ` · session ends ${short(hero.expires)}` : "") + count(overview.files_read, "file");
+  const heroExtra = count(overview.files_read, "file");
 
   const gBody = g.connected && !g.problem
     ? `<div class="row-btns"><button data-act="google-start">Sign in again</button><button class="quiet" data-act="google-off">Disconnect</button></div>`

@@ -3,7 +3,9 @@
 Logging in: HeRo checks every login with Google reCAPTCHA, so Duly does not post the password
 itself. The student logs in on HeRo's own page in a Duly.app window (the app can fill in a login
 saved in the Keychain), and the app hands Duly the session token HeRo gives the browser. Duly
-uses HeRo's own API with it until HeRo ends the session; then it asks to log in again.
+uses HeRo's own API with it. A HeRo session lasts 72 hours; while Duly runs, it renews the session
+itself with HeRo's own login-by-token call (the one the website uses), before it ends. No password
+and no captcha are involved, so the student logs in again only if Duly was not running for 3 days.
 
 What is read (the same calls HeRo's website makes):
   /subject/my-list            the student's subjects
@@ -86,6 +88,25 @@ def save_token(tok: str) -> dict:
     secrets.put_json("hero_account", {"name": name or (user.get("email") if isinstance(user, dict) else "") or "HeRo account",
                                       "email": user.get("email", "") if isinstance(user, dict) else ""})
     return status()
+
+
+RENEW_WITHIN = 60 * 3600  # renew when less than 60 of the session's 72 hours are left
+
+
+def renew(force: bool = False) -> bool:
+    """A fresh session from the current one (GET /users/login-by-token), before it ends; True if renewed."""
+    tok = token()
+    ends = expires(tok) if tok else None
+    if not ends or ends <= datetime.now():
+        return False
+    if not force and (ends - datetime.now()).total_seconds() > RENEW_WITHIN:
+        return False
+    answer = _request(f"{API}/users/login-by-token", tok)
+    new = answer.get("token") if isinstance(answer, dict) else None
+    if new and (expires(new) or ends) > ends:
+        secrets.put("hero_token", new)
+        return True
+    return False
 
 
 def disconnect() -> None:
