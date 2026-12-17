@@ -25,10 +25,15 @@ Nothing is sent to an AI service on the internet.
 
 ## Mac app
 
-**Duly.app** (in Applications): click it. It starts Ollama if needed, runs the server from this
-folder and shows Duly in its own window; quitting the app stops the server. Logs: Duly menu ›
-Show Server Log. After changing the code, rebuild and reinstall it with `./macos/build.sh`
-(keep this folder where it is: the app runs the code from here).
+Duly runs in the background from login on: it reads every source a minute after it starts, then
+every 30 minutes (and soon after the Mac wakes up), starts Ollama when Gemma is needed, keeps the
+HeRo session alive and sends the Telegram reminders, with no window open. **Duly.app** (in
+Applications) only shows it; opening it reads again if the last read is more than 10 minutes old.
+
+`./macos/build.sh` builds and installs the app and the background service (`./macos/agent.sh
+install | restart | uninstall | status`; keep this folder where it is, both run the code from here).
+Logs: Duly menu › Show Server Log, or `~/Library/Logs/Duly/server.log`. After changing the code:
+`./macos/agent.sh restart`.
 
 ## Run it from Terminal
 

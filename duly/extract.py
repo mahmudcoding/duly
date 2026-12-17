@@ -12,6 +12,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import subprocess
+import sys
+import time
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -71,6 +75,30 @@ def course_code(*texts: str) -> str:
         if m:
             return f"{m.group(1)}{m.group(2)}"
     return " ".join(re.findall(r"[a-z0-9]+", (texts[0] or "").lower()))
+
+
+def ollama_up() -> bool:
+    try:
+        with urllib.request.urlopen(f"{OLLAMA}/api/tags", timeout=2):
+            return True
+    except Exception:
+        return False
+
+
+def ensure_ollama(wait: float = 60) -> bool:
+    """Gemma runs in Ollama: start it if it is not running (the Ollama app, hidden), and wait until it answers."""
+    if ollama_up():
+        return True
+    if sys.platform == "darwin" and subprocess.run(["open", "-g", "-j", "-a", "Ollama"], capture_output=True).returncode == 0:
+        pass
+    elif shutil.which("ollama"):
+        subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        if ollama_up():
+            return True
+        time.sleep(1)
+    return False
 
 
 def _ask(messages: list[dict]) -> dict:

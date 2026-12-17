@@ -1,7 +1,9 @@
-// Duly.app: starts Duly's server and shows it in its own window.
+// Duly.app: shows Duly in its own window.
 //
-// The app runs the Python server from the project folder as a child process and makes sure
-// Ollama (Gemma 4 on this Mac) is running. Closing the window or Cmd+Q stops the server.
+// Duly normally runs in the background from login on (macos/agent.sh installs it as a LaunchAgent),
+// so it reads every source and sends reminders with no window open; the app only shows it then.
+// Without that service, the app runs the Python server from the project folder as a child process
+// (stopped with the app). Either way it makes sure Ollama (Gemma 4 on this Mac) is running.
 
 import AppKit
 import Security
@@ -13,6 +15,8 @@ let healthURL = URL(string: "http://127.0.0.1:\(port)/api/overview")!
 let ollamaURL = URL(string: "http://127.0.0.1:11434/api/tags")!
 let heroLoginURL = URL(string: "https://newuzbekistan.hero.study/login")!
 let heroTokenURL = URL(string: "http://127.0.0.1:\(port)/api/hero/token")!
+let agentLabel = "app.duly.server"  // the background service (macos/agent.sh)
+let agentPlist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(agentLabel).plist")
 
 func htmlEscape(_ s: String) -> String {
     s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
@@ -131,7 +135,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         buildWindow()
         showStatus("Starting Duly", detail: "Starting Gemma 4 on this Mac...")
         startOllama()
-        startServer()
+        if FileManager.default.fileExists(atPath: agentPlist.path) {
+            waitForAgent(until: Date().addingTimeInterval(20))  // right after login the service may still be starting
+        } else {
+            startServer()
+        }
+    }
+
+    /// The background service runs the server: show it once it answers (start one only if it never does).
+    func waitForAgent(until deadline: Date) {
+        reachable(healthURL) { up in
+            if up { self.ownsServer = false; self.openApp(); return }
+            if Date() > deadline { self.startServer(); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.waitForAgent(until: deadline) }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -370,6 +387,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     @objc func restartServer() {
+        if !ownsServer && FileManager.default.fileExists(atPath: agentPlist.path) {  // the background service: launchd restarts it
+            showStatus("Restarting Duly", detail: "Starting the server again...")
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            p.arguments = ["kickstart", "-k", "gui/\(getuid())/\(agentLabel)"]
+            try? p.run()
+            p.waitUntilExit()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.waitForAgent(until: Date().addingTimeInterval(30)) }
+            return
+        }
         stopServer()
         showStatus("Restarting Duly", detail: "Starting the server again...")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.startServer() }

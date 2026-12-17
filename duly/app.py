@@ -48,8 +48,8 @@ class ChatsIn(BaseModel):
 
 def create_app(store: Store | None = None, background: bool = True) -> FastAPI:
     duly = Duly(store or Store())
-    if background:  # the server, not a test: read every half hour, listen to the Telegram bot
-        duly.every_half_hour()
+    if background:  # the server, not a test: read by itself, listen to the Telegram bot
+        duly.read_by_itself()
         duly.listen()
     app = FastAPI(title="Duly")
     app.state.duly = duly
@@ -195,6 +195,7 @@ def create_app(store: Store | None = None, background: bool = True) -> FastAPI:
 
     @app.get("/")
     def index():
+        duly.refresh_if_stale()  # the app was opened: fresh data without pressing anything
         return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     app.mount("/", StaticFiles(directory=WEB), name="web")

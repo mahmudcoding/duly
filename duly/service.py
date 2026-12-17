@@ -152,20 +152,35 @@ class Duly:
         except Exception as exc:
             print(f"HeRo session not renewed: {exc}", flush=True)
 
-    def every_half_hour(self) -> None:
+    def read_by_itself(self) -> None:
+        """Read every source a minute after Duly starts, then every 30 minutes, and soon after the Mac wakes up
+        (the clock is checked every minute, so time asleep counts)."""
         def loop():
+            time.sleep(60)  # after login: let the network and Ollama come up first
             while True:
                 self.keep_sessions()
-                time.sleep(EVERY)
-                if not self.demo():
+                if self.stale(EVERY) and not self.demo():
                     self.sync_async()
+                time.sleep(60)
         threading.Thread(target=loop, daemon=True).start()
+
+    def stale(self, seconds: float) -> bool:
+        last = self.state.get("finished_at")
+        return not self.state["running"] and (not last or (self.clock() - ts(last)).total_seconds() >= seconds)
+
+    def refresh_if_stale(self, seconds: float = 600) -> None:
+        """The app was opened: read now if the last read is more than 10 minutes old."""
+        if self.stale(seconds) and not self.demo():
+            self.sync_async()
 
     def sync(self) -> None:
         self.state.update(running=True)
         try:
             self.collect()
             todo = self.store.rows("select * from messages where status in ('new', 'reading', 'failed') order by sent_at")
+            if any(not m["due_at"] and m["text"].strip() for m in todo) and not extract.ensure_ollama():
+                self.state["error"] = "Gemma (Ollama) is not running; the new messages are read next time"
+                todo = [m for m in todo if m["due_at"]]  # exact Classroom dates need no Gemma
             self.state.update(total=len(todo), done=0, step="Reading with Gemma")
             for m in todo:
                 self.state["current"] = m["id"]
