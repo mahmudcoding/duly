@@ -269,6 +269,8 @@ class Duly:
                 if ts(a["due_at"]).date() == ts(b["due_at"]).date() and self.same_task(a["task"], b["task"]):
                     self.store.run("update or ignore evidence set deadline_id = ? where deadline_id = ?", a["id"], b["id"])
                     self.store.run("delete from evidence where deadline_id = ?", b["id"])
+                    # the reminders already sent stay sent: none is repeated for the merged deadline
+                    self.store.run("update or ignore reminders set deadline_id = ? where deadline_id = ?", a["id"], b["id"])
                     self.store.run("delete from deadlines where id = ?", b["id"])  # a is the earlier: its time stays
                     gone.add(b["id"])
                     merged += 1
@@ -276,16 +278,27 @@ class Duly:
 
     # ---- reminders ---------------------------------------------------------------------------------
     def remind(self) -> int:
-        """Remind 3 days, 1 day and 3 hours before each deadline: in the app, and in Telegram once linked."""
+        """Remind 3 days, 1 day and 3 hours before each deadline: in the app, and in Telegram once linked.
+        A deadline found further ahead is announced once as soon as it is found ("New deadline")."""
         with self._remind_lock:
             now, sent = self.clock(), 0
             chat = self.store.setting("telegram_chat")
+            since = self.store.setting("announce_new_since")
+            if not since:  # deadlines known before announcing began are not news
+                since = now.strftime(FMT)
+                self.store.set_setting("announce_new_since", since)
+            fresh = []
             for d in self.deadlines():
                 due = ts(d["due_at"])
                 if due < now:
                     continue
                 kind = next((k for k, gap in reversed(REMIND) if due - now <= gap), None)
-                if kind is None or self.store.rows("select 1 from reminders where deadline_id = ? and kind = ?", d["id"], kind):
+                if kind is None:  # more than 3 days away: only news, once
+                    if d["found_at"] >= since and not self.store.rows(
+                            "select 1 from reminders where deadline_id = ? and kind = 'new'", d["id"]):
+                        fresh.append(d)
+                    continue
+                if self.store.rows("select 1 from reminders where deadline_id = ? and kind = ?", d["id"], kind):
                     continue
                 seen = ", ".join(dict.fromkeys(SOURCES[s["source"]]["name"] for s in d["sources"]))
                 when = "today" if due.date() == now.date() else "tomorrow" if due.date() == now.date() + timedelta(days=1) else f"{due:%A}"
@@ -297,6 +310,19 @@ class Duly:
                     channels.insert(0, "Telegram")
                 self.store.run("insert or ignore into reminders (deadline_id, kind, channels, text, sent_at) values (?, ?, ?, ?, ?)",
                                d["id"], kind, ", ".join(channels), text, now.strftime(FMT))
+                sent += 1
+            if fresh:  # all deadlines found since the last check, in one message
+                head = "<b>New deadline</b>" if len(fresh) == 1 else f"<b>{len(fresh)} new deadlines</b>"
+                channels = ["Duly app"]
+                if chat:
+                    if not notify.send(chat, "\n\n".join([head] + [self._bot_line(d) for d in fresh])):
+                        return sent  # Telegram did not take it: try again at the next check
+                    channels.insert(0, "Telegram")
+                for d in fresh:
+                    due = ts(d["due_at"])
+                    text = f"New deadline: {d['task']}\n{d['name']} · due {due:%a} {due.day} {due:%b}, {due:%H:%M} ({until(due, now)})"
+                    self.store.run("insert or ignore into reminders (deadline_id, kind, channels, text, sent_at) values (?, 'new', ?, ?, ?)",
+                                   d["id"], ", ".join(channels), text, now.strftime(FMT))
                 sent += 1
             return sent
 
