@@ -33,9 +33,9 @@ SCOPES = [
     "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
     "https://www.googleapis.com/auth/classroom.announcements.readonly",
 ]
-GMAIL_QUERY = ("newer_than:30d -category:promotions -category:social -from:classroom.google.com "  # Classroom is read directly
-               "(deadline OR due OR submit OR submission OR exam OR quiz OR assignment OR homework OR lab OR project "
-               "OR presentation OR report OR midterm OR final OR test)")
+# every email of the last 30 days; Gmail's own Promotions and Social tabs and Classroom's notification
+# emails (Duly reads Classroom directly) are left out
+GMAIL_QUERY = "newer_than:30d -category:promotions -category:social -from:classroom.google.com"
 _pending: dict[str, str] = {}  # state -> PKCE verifier, while a sign-in is open
 
 
@@ -148,10 +148,16 @@ def _plain(payload: dict) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(style|script).*?</\1>", " ", parts.get("text/html", ""))))
 
 
-def collect_gmail(seen: set[str], limit: int = 40) -> list[dict]:
-    out = []
-    listing = _get("https://gmail.googleapis.com/gmail/v1/users/me/messages", q=GMAIL_QUERY, maxResults=limit)
-    for ref in listing.get("messages", []):
+def collect_gmail(seen: set[str], limit: int = 300) -> list[dict]:
+    out, refs, page = [], [], None
+    while len(refs) < limit:  # Gmail answers in pages
+        listing = _get("https://gmail.googleapis.com/gmail/v1/users/me/messages", q=GMAIL_QUERY, maxResults=100,
+                       **({"pageToken": page} if page else {}))
+        refs += listing.get("messages", [])
+        page = listing.get("nextPageToken")
+        if not page:
+            break
+    for ref in refs[:limit]:
         ext_id = f"gmail:{ref['id']}"
         if ext_id in seen:
             continue
@@ -162,7 +168,7 @@ def collect_gmail(seen: set[str], limit: int = 40) -> list[dict]:
         body = re.sub(r"<?https?://\S+>?", "", _plain(m["payload"]))  # links are noise for reading
         body = re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", body)).strip()
         out.append({"source": "email", "channel": sender, "sender": headers.get("subject", "(no subject)"),
-                    "sent_at": sent.strftime("%Y-%m-%d %H:%M"), "text": f"Subject: {headers.get('subject', '')}\n\n{body[:4000]}",
+                    "sent_at": sent.strftime("%Y-%m-%d %H:%M"), "text": f"Subject: {headers.get('subject', '')}\n\n{body[:60000]}",
                     "url": f"https://mail.google.com/mail/u/0/#all/{m.get('threadId', ref['id'])}", "external_id": ext_id})
     return out
 
@@ -212,7 +218,7 @@ def collect_classroom(seen: set[str]) -> list[dict]:
                     due = datetime(d["year"], d["month"], d["day"], 23, 59)
             created = w.get("creationTime", "")[:16].replace("T", " ") or datetime.now().strftime("%Y-%m-%d %H:%M")
             out.append({"source": "classroom", "channel": name, "sender": w.get("workType", "Assignment").title().replace("_", " "),
-                        "sent_at": created, "text": f"{w.get('title', '')}. {w.get('description', '')}".strip()[:4000],
+                        "sent_at": created, "text": f"{w.get('title', '')}. {w.get('description', '')}".strip()[:60000],
                         "url": w.get("alternateLink", "https://classroom.google.com"), "external_id": ext_id,
                         "course": name, "task": w.get("title", "Assignment"), "due_at": due.strftime("%Y-%m-%d %H:%M") if due else None})
         for a in _get(f"https://classroom.googleapis.com/v1/courses/{course['id']}/announcements", pageSize=30).get("announcements", []):
@@ -220,6 +226,6 @@ def collect_classroom(seen: set[str]) -> list[dict]:
             if ext_id in seen or not a.get("text") or not _recent(a.get("updateTime") or a.get("creationTime")):
                 continue
             out.append({"source": "classroom", "channel": name, "sender": "Announcement",
-                        "sent_at": a.get("creationTime", "")[:16].replace("T", " "), "text": a["text"][:4000],
+                        "sent_at": a.get("creationTime", "")[:16].replace("T", " "), "text": a["text"][:60000],
                         "url": a.get("alternateLink", "https://classroom.google.com"), "external_id": ext_id})
     return out

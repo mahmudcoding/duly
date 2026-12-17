@@ -1,8 +1,10 @@
-"""Find graded work in one announcement with Gemma 4, running on this computer through Ollama.
+"""Find graded work in one announcement or file with Gemma 4, running on this computer through Ollama.
 
-Nothing leaves the machine: the message goes to the local Ollama server (127.0.0.1:11434).
-Gemma answers in a fixed JSON shape; dates are checked here (a small model can count weekdays
-wrongly, so it gets a calendar, and its date must match the words it quotes).
+Nothing leaves the machine: the text goes to the local Ollama server (127.0.0.1:11434).
+Gemma reads all of it: a long text in parts of about 6,000 characters that overlap a little, so a
+sentence on a boundary is not lost. Gemma answers in a fixed JSON shape; dates are checked here
+(a small model can count weekdays wrongly, so it gets a calendar, and its date must match the
+words it quotes).
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ For an exam or quiz, the deadline is when it starts or closes. Use the calendar 
 "this Sunday" into a date. If no time is given, use 23:59. Answer only with the JSON."""
 
 CODE = re.compile(r"\b([A-Z]{2,5})[ -]?(\d{3})\b")
+CHUNK, OVERLAP = 6000, 300  # characters Gemma reads at a time (well inside its 8,192-token window)
 
 
 @dataclass
@@ -72,7 +75,7 @@ def course_code(*texts: str) -> str:
 
 def _ask(messages: list[dict]) -> dict:
     body = {"model": MODEL, "stream": False, "format": SCHEMA, "messages": messages, "think": False,  # no hidden reasoning: 5x faster
-            "options": {"temperature": 0}, "keep_alive": "30m"}
+            "options": {"temperature": 0, "num_ctx": 8192}, "keep_alive": "30m"}
     req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -116,7 +119,34 @@ def _date(item: dict, sent: datetime) -> datetime | None:
     return due
 
 
+def chunks(text: str, size: int = CHUNK, overlap: int = OVERLAP) -> list[str]:
+    """The text in parts of at most `size` characters, cut at a paragraph or sentence end, overlapping."""
+    text = text.strip()
+    parts, start = [], 0
+    while start < len(text):
+        end = min(len(text), start + size)
+        if end < len(text):
+            cut = max(text.rfind("\n\n", start + size // 2, end), text.rfind(". ", start + size // 2, end))
+            end = cut + 1 if cut > start else end
+        parts.append(text[start:end].strip())
+        if end >= len(text):
+            break
+        start = max(end - overlap, start + 1)
+    return [p for p in parts if p]
+
+
 def extract(text: str, channel: str, source: str, sent: datetime) -> list[Found]:
+    """Every piece of graded work in the text, read part by part; the same work found twice counts once."""
+    found, seen = [], set()
+    for part in chunks(text):
+        for f in _extract_part(part, channel, source, sent, text):
+            if (f.task.lower(), f.due) not in seen:
+                seen.add((f.task.lower(), f.due))
+                found.append(f)
+    return found
+
+
+def _extract_part(text: str, channel: str, source: str, sent: datetime, whole: str) -> list[Found]:
     messages = [
         {"role": "system", "content": SYSTEM + "\n\nCalendar:\n" + calendar(sent)},
         {"role": "user", "content": f"Source: {source}, {channel}\nSent: {sent:%A %Y-%m-%d %H:%M}\n\n{text}"},
@@ -129,7 +159,7 @@ def extract(text: str, channel: str, source: str, sent: datetime) -> list[Found]
         if due is None or due < sent - timedelta(days=1):
             continue
         course = (item.get("course") or channel).strip()
-        code = course_code(course, channel, text)
+        code = course_code(course, channel, whole)
         task = (item.get("task") or "").strip()[:80]
         found.append(Found(course=course, code=code, task=task[:1].upper() + task[1:],
                            kind=item.get("kind") or "other", due=due, quote=(item.get("quote") or "").strip()))

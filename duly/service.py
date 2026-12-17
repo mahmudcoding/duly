@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import extract, notify
-from .sources import files, google, hero, telegram
+from .sources import google, hero, telegram
 from .store import Store
 
 SOURCES = {
@@ -86,14 +86,19 @@ class Duly:
 
     # ---- collecting ------------------------------------------------------------------------------
     def _add(self, m: dict) -> None:
+        """Keep a new message; one marked 'refetch' (read before only in part) gets its full text and is read again."""
         self.store.run(
             "insert into messages (source, channel, sender, sent_at, text, url, external_id, course, task, due_at) "
-            "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict do nothing",
+            "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "on conflict (source, external_id) where external_id <> '' do update set text = excluded.text, status = 'new' "
+            "where messages.status = 'refetch' "
+            "on conflict do nothing",
             m["source"], m["channel"], m.get("sender", ""), m["sent_at"], m["text"], m.get("url", ""),
             m.get("external_id", ""), m.get("course"), m.get("task"), m.get("due_at"))
 
     def collect(self) -> None:
-        seen = {r["k"] for r in self.store.rows("select source || '|' || external_id k from messages where external_id <> ''")}
+        seen = {r["k"] for r in self.store.rows(
+            "select source || '|' || external_id k from messages where external_id <> '' and status <> 'refetch'")}
         seen_ids = {k.split("|", 1)[1] for k in seen}
         problems = self.state["problems"]
         steps = []
@@ -175,10 +180,8 @@ class Duly:
             code = extract.course_code(m["course"] or m["channel"]) or (m["course"] or m["channel"])
             return [extract.Found(course=m["course"] or m["channel"], code=code, task=m["task"] or "Assignment",
                                   kind="assignment", due=ts(m["due_at"]), quote=m["task"] or "")]
-        if not m["text"].strip():  # a file without deadline words
+        if not m["text"].strip():  # a file without text (a scan, an image)
             return []
-        if not files.has_deadline_words(m["text"]):
-            return []  # no deadline word with a date: nothing for Gemma
         return extract.extract(m["text"], m["channel"], SOURCES[m["source"]]["name"], ts(m["sent_at"]))
 
     GENERIC = {"exam", "presentation", "assignment", "submission", "submit", "report", "project", "deadline", "due",
@@ -434,7 +437,8 @@ class Duly:
         return out
 
     def inbox(self) -> list[dict]:
-        msgs = self.store.rows("select * from messages where text <> '' order by sent_at desc limit 400")
+        msgs = self.store.rows("select id, source, channel, sender, sent_at, substr(text, 1, 600) text, url, status "
+                               "from messages where text <> '' order by sent_at desc limit 400")  # the start is enough to show
         found, names = {}, {d["id"]: d["name"] for d in self.deadlines(past=True)}
         for r in self.store.rows("select e.message_id, d.id, d.code, d.task, d.due_at from evidence e join deadlines d on d.id = e.deadline_id"):
             r["name"] = names.get(r["id"], r["code"])

@@ -1,7 +1,9 @@
-"""Text out of course files (PDF, Word, PowerPoint), and the parts of a long text that may hold a deadline.
+"""Text out of course files (PDF, Word, PowerPoint), and what of it Gemma reads.
 
-Lecture slides are long and mostly not about deadlines, so Gemma only reads the passages around
-words like "deadline", "submit" or "exam" that also contain a date or a weekday.
+Gemma reads a file in full: slides, a syllabus, an assignment sheet. A book (more than 60 pages, or
+150,000 characters) is different: a textbook does not hold a course's deadlines, and reading all of it
+would take many minutes, so Gemma reads only its passages around words like "deadline", "submit" or
+"exam" that also contain a date.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from pypdf import PdfReader
 logging.getLogger("pypdf").setLevel(logging.ERROR)  # font warnings from lecture PDFs are noise
 
 DOC_TYPES = {"pdf", "docx", "pptx", "txt", "md"}
+BOOK_PAGES, BOOK_CHARS = 60, 150_000
 KEYWORDS = re.compile(
     r"\b(deadline|due|submit\w*|submission|hand(ed)? in|no later than|exam\w*|quiz\w*|midterm|final exam|"
     r"defen[cs]e|срок\w*|сдать|сдача|дедлайн|экзамен\w*|muddat\w*|topshir\w*|imtihon\w*)\b", re.I)
@@ -26,28 +29,34 @@ DATEISH = re.compile(
     r"saturday|sunday|tomorrow|tonight|today|next week|end of (the )?week)\b", re.I)
 
 
-def has_deadline_words(text: str) -> bool:
-    """A strong deadline word and a real date somewhere in the text: worth Gemma's time."""
-    return bool(KEYWORDS.search(text) and DATEISH.search(text))
-
-
-def text_of(data: bytes, extension: str) -> str:
-    """Plain text of a file; empty when the type is not readable."""
+def document(data: bytes, extension: str) -> tuple[str, int]:
+    """Plain text of a file and its number of pages (slides for PowerPoint); empty when not readable."""
     ext = extension.lower().lstrip(".")
     try:
         if ext == "pdf":
-            return "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages[:80])
+            pages = PdfReader(io.BytesIO(data)).pages
+            return "\n".join(page.extract_text() or "" for page in pages[:400]), len(pages)
         if ext in ("docx", "pptx"):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 names = [n for n in z.namelist() if (n.startswith("word/document") if ext == "docx" else n.startswith("ppt/slides/slide"))]
                 xml = " ".join(z.read(n).decode("utf-8", "ignore") for n in sorted(names))
             xml = re.sub(r"</w:p>|</a:p>", "\n", xml)
-            return re.sub(r"<[^>]+>", "", xml)
+            text = re.sub(r"<[^>]+>", "", xml)
+            return text, len(names) if ext == "pptx" else len(text) // 3000 + 1
         if ext in ("txt", "md"):
-            return data.decode("utf-8", "ignore")
+            text = data.decode("utf-8", "ignore")
+            return text, len(text) // 3000 + 1
     except Exception:
-        return ""
-    return ""
+        return "", 0
+    return "", 0
+
+
+def for_gemma(text: str, pages: int) -> str:
+    """What Gemma reads of a file: all of it, or, for a book, only the passages that mention deadlines."""
+    text = re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", text)).strip()
+    if pages > BOOK_PAGES or len(text) > BOOK_CHARS:
+        return deadline_passages(text, limit=6000)
+    return text
 
 
 def deadline_passages(text: str, width: int = 260, limit: int = 2500) -> str:

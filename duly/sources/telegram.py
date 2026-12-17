@@ -144,7 +144,7 @@ def collect(seen: set[str], days: int = 14, per_chat: int = 200) -> list[dict]:
                 internal = str(chat_id).removeprefix("-100")
                 url = f"https://t.me/{username}/{m.id}" if username else f"https://t.me/c/{internal}/{m.id}"
                 out.append({"source": "telegram", "channel": title, "sender": sender or title,
-                            "sent_at": m.date.astimezone().strftime("%Y-%m-%d %H:%M"), "text": m.message[:4000],
+                            "sent_at": m.date.astimezone().strftime("%Y-%m-%d %H:%M"), "text": m.message[:60000],
                             "url": url, "external_id": ext_id})
         return out
     return _run(go(), timeout=600)

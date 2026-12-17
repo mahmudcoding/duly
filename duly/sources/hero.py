@@ -10,7 +10,8 @@ What is read (the same calls HeRo's website makes):
   /subject/get-by-id?id=      one subject: its lessons (lectures, labs, practices) and materials
   /lesson/get-by-id?id=       one lesson and its files
   /blog/list?category_url[]=announcements   university announcements
-Files that were read before are skipped; only passages near deadline words go to Gemma.
+Files that were read before are skipped. Gemma reads each file in full; a book (over 60 pages) only
+where it mentions deadlines (see files.py).
 """
 
 from __future__ import annotations
@@ -173,7 +174,7 @@ def collect(seen: set[str], progress=lambda text: None, full: bool = True) -> li
         text = re.sub(r"<[^>]+>", " ", text)
         if ext_id not in seen and text.strip():
             out.append({"source": "hero", "channel": "University announcements", "sender": "HeRo", "sent_at": _when(post),
-                        "text": re.sub(r"\s+", " ", text).strip()[:4000], "url": f"{SITE}/news", "external_id": ext_id})
+                        "text": re.sub(r"\s+", " ", text).strip()[:60000], "url": f"{SITE}/news", "external_id": ext_id})
 
     listing = get("/subject/my-list") if full else {}
     subjects = [x for x in ((listing.get("currentSubject") or []) if isinstance(listing, dict) else _items(listing))
@@ -214,7 +215,7 @@ def collect(seen: set[str], progress=lambda text: None, full: bool = True) -> li
             except Exception:
                 return None
             return {"source": "hero", "channel": course, "sender": f"{where} · {f['name']}", "sent_at": f["when"],
-                    "text": files.deadline_passages(files.text_of(data, f["ext"])), "url": page, "external_id": f"file:{f['link']}"}
+                    "text": files.for_gemma(*files.document(data, f["ext"])), "url": page, "external_id": f"file:{f['link']}"}
         for message in pool.map(read_file, new):
             if message and message["external_id"] not in seen:
                 seen.add(message["external_id"])
