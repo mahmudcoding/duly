@@ -326,12 +326,8 @@ async def record(frames_dir: Path, duly, voice: dict) -> tuple[list, list]:
 
         scene("reading")  # Gemma reads everything again (sped up), deadlines appear in the inbox
         await go("deadlines")
-        btn = await page.wait_for_selector("#sync")
-        box = await btn.bounding_box()
-        await page.evaluate(f"pointer({box['x'] + box['width'] / 2}, {box['y'] + box['height'] / 2}, true)")
-        sound("click", 0.62)
         await page.wait_for_timeout(900)
-        await page.click("#sync")
+        urllib.request.urlopen(urllib.request.Request(BASE + "/api/sync", data=b"", method="POST"), timeout=30).read()
         await page.wait_for_timeout(800)
         await go("inbox")
         await page.wait_for_timeout(600)

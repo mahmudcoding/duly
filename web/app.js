@@ -33,11 +33,6 @@ function syncBar() {
     <div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
 }
 
-function syncButton() {
-  const running = overview?.sync?.running;
-  return `<button class="primary" id="sync" ${running ? "disabled" : ""}>${running ? "Reading…" : "Read new messages"}</button>`;
-}
-
 // ---------- pages ----------
 async function deadlinesPage(view) {
   const list = await api("/api/deadlines");
@@ -57,7 +52,7 @@ async function deadlinesPage(view) {
       <div><div class="srcs">${sources.map((s) => srcButton(s, `data-d="${d.id}" data-s="${s}"`)).join("")}</div></div></div>`;
   };
   view.innerHTML = `<div class="page">
-    <header class="bar"><div><h1>Deadlines</h1></div>${syncButton()}</header>
+    <header class="bar"><div><h1>Deadlines</h1></div></header>
     ${syncBar()}
     ${list.length ? groups.filter(([, ds]) => ds.length).map(([name, ds]) => `<h2>${name}</h2><div class="panel">${ds.map(row).join("")}</div>`).join("")
       : `<div class="panel empty"><b>No deadlines</b></div>`}
@@ -103,7 +98,7 @@ async function inboxPage(view) {
       <div class="r">${right(m)}</div>
       <div class="s">${src(m.source)}</div></div>`;
   view.innerHTML = `<div class="page">
-    <header class="bar"><div><h1>Inbox</h1></div>${syncButton()}</header>
+    <header class="bar"><div><h1>Inbox</h1></div></header>
     ${syncBar()}
     ${msgs.length ? groups.map(([g, ms]) => `<h2>${g}</h2><div class="panel">${ms.map(item).join("")}</div>`).join("")
       : `<div class="panel empty"><b>Nothing read yet</b></div>`}
@@ -181,7 +176,7 @@ async function sourcesPage(view) {
   const tgExtra = (tg.chats ? ` · reading ${tg.chats} chat${tg.chats > 1 ? "s" : ""}` : "") + count(tg.messages, "message");
 
   view.innerHTML = `<div class="page">
-    <header class="bar"><div><h1>Sources</h1></div>${syncButton()}</header>
+    <header class="bar"><div><h1>Sources</h1></div></header>
     ${syncBar()}
     ${overview.demo ? `<div class="panel note demo">The lists show <b>demo data</b> until you connect a source; it is removed then.</div>` : ""}
     <div class="sources">
@@ -317,9 +312,7 @@ async function render() {
   const box = document.createElement("div");
   await page(box);
   $("#view").replaceChildren(...box.childNodes);
-  const btn = $("#sync");
-  if (btn) btn.onclick = async () => { await api("/api/sync", { method: "POST" }); watch(); render(); };
-  if (overview.sync.running) watch();
+  if (overview.sync.running) watch();  // a background read: follow it
 }
 
 function watch() {
