@@ -11,7 +11,9 @@ What is read (the same calls HeRo's website makes):
   /subject/my-list            the student's subjects
   /subject/get-by-id?id=      one subject: its lessons (lectures, labs, practices) and materials
   /lesson/get-by-id?id=       one lesson and its files
-  /blog/list?category_url[]=announcements   university announcements
+  /notification/get-notification            the announcements a student gets (exams, sessions, no-class days)
+  /blog/list?category_url[]=announcements   university news (the last 30 days)
+Every call carries lang=en, as HeRo's own site does: without it, texts come back empty.
 Files that were read before are skipped. Gemma reads each file in full; a book (over 60 pages) only
 where it mentions deadlines (see files.py).
 """
@@ -19,13 +21,14 @@ where it mentions deadlines (see files.py).
 from __future__ import annotations
 
 import base64
+import html
 import json
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .. import secrets
 from . import files
@@ -64,8 +67,8 @@ def get(path: str, **params):
     tok = token()
     if not tok:
         raise LoggedOut("Not logged in to HeRo")
-    query = urllib.parse.urlencode(params, doseq=True)
-    return _request(f"{API}{path}{'?' + query if query else ''}", tok)
+    query = urllib.parse.urlencode({"lang": "en", **params}, doseq=True)  # texts in English, like HeRo's site
+    return _request(f"{API}{path}?{query}", tok)
 
 
 def expires(tok: str) -> datetime | None:
@@ -180,6 +183,13 @@ def _walk(value, found: list, kind: str) -> None:
             _walk(v, found, kind)
 
 
+def _plain(markup: str) -> str:
+    """Text out of HeRo's HTML: paragraphs kept, tags and entities gone."""
+    text = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>", "\n", markup)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t\xa0]+", " ", text)).strip()
+
+
 def _absolute(link: str) -> str:
     return link if link.startswith("http") else FILES_HOST + "/" + link.lstrip("/")
 
@@ -187,15 +197,29 @@ def _absolute(link: str) -> str:
 def collect(seen: set[str], progress=lambda text: None, full: bool = True) -> list[dict]:
     """New announcements, and (when `full`) new lecture / lab files, as messages. `seen`: external ids already read."""
     out: list[dict] = []
+    notices = get("/notification/get-notification")  # what the student is told: exams, review sessions, no-class days
+    for n in (notices.get("all") or []) if isinstance(notices, dict) else []:
+        ext_id = f"notice:{n.get('id')}"
+        title = (n.get("title") or "").strip()
+        body = _plain(n.get("body") or "")
+        if ext_id in seen or not (title or body):
+            continue
+        out.append({"source": "hero", "channel": "HeRo announcements", "sender": title or "Announcement",
+                    "sent_at": _when({"date": n.get("publicate_at") or n.get("created_at")}),
+                    "text": f"{title}\n\n{body}".strip()[:60000], "url": f"{SITE}/dashboard", "external_id": ext_id})
+
+    month_ago = datetime.now() - timedelta(days=30)
     for post in _items(get("/blog/list", **{"category_url[]": "announcements", "order": "DESC", "sort_field": "publication", "limit": 20})):
         if not isinstance(post, dict):
             continue
         ext_id = f"blog:{post.get('id')}"
-        text = " ".join(str(post.get(k) or "") for k in ("title", "short_description", "description", "text", "content"))
-        text = re.sub(r"<[^>]+>", " ", text)
-        if ext_id not in seen and text.strip():
-            out.append({"source": "hero", "channel": "University announcements", "sender": "HeRo", "sent_at": _when(post),
-                        "text": re.sub(r"\s+", " ", text).strip()[:60000], "url": f"{SITE}/news", "external_id": ext_id})
+        published = datetime.fromtimestamp(int(post.get("publication") or 0))
+        title = (post.get("name") or "").strip()
+        text = f"{title}\n\n{_plain(post.get('content') or post.get('small') or '')}".strip()
+        if ext_id not in seen and published > month_ago and text:  # university news: only the recent posts
+            out.append({"source": "hero", "channel": "University news", "sender": title or "News",
+                        "sent_at": published.strftime("%Y-%m-%d %H:%M"), "text": text[:60000],
+                        "url": f"{SITE}/news", "external_id": ext_id})
 
     listing = get("/subject/my-list") if full else {}
     subjects = [x for x in ((listing.get("currentSubject") or []) if isinstance(listing, dict) else _items(listing))
