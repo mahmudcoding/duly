@@ -168,10 +168,6 @@ class Duly:
         last = self.state.get("finished_at")
         return not self.state["running"] and (not last or (self.clock() - ts(last)).total_seconds() >= seconds)
 
-    def refresh_if_stale(self, seconds: float = 600) -> None:
-        """The app was opened: read now if the last read is more than 10 minutes old."""
-        if self.stale(seconds) and not self.demo():
-            self.sync_async()
 
     def sync(self) -> None:
         self.state.update(running=True)

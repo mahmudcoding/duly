@@ -28,7 +28,7 @@ Nothing is sent to an AI service on the internet.
 Duly runs in the background from login on: it reads every source a minute after it starts, then
 every 30 minutes (and soon after the Mac wakes up), starts Ollama when Gemma is needed, keeps the
 HeRo session alive and sends the Telegram reminders, with no window open. **Duly.app** (in
-Applications) only shows it; opening it reads again if the last read is more than 10 minutes old.
+Applications) only shows the results.
 
 `./macos/build.sh` builds and installs the app and the background service (`./macos/agent.sh
 install | restart | uninstall | status`; keep this folder where it is, both run the code from here).

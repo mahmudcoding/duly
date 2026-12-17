@@ -195,7 +195,6 @@ def create_app(store: Store | None = None, background: bool = True) -> FastAPI:
 
     @app.get("/")
     def index():
-        duly.refresh_if_stale()  # the app was opened: fresh data without pressing anything
         return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     app.mount("/", StaticFiles(directory=WEB), name="web")
