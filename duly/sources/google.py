@@ -3,7 +3,8 @@
 Google needs an OAuth client of the student's own (Google Cloud Console, "Desktop app"): its JSON
 file goes to data/google_client.json. Signing in opens Google's page in the browser; Google sends
 the browser back to Duly (127.0.0.1:8010/api/google/callback) with a code that becomes tokens,
-kept in the Keychain. While the Cloud project is in "Testing", Google ends the sign-in after 7 days.
+kept in the Keychain. Publish the Cloud project (Google Auth Platform > Audience): while it is in
+"Testing", Google ends every sign-in after 7 days; published, the sign-in lasts until it is revoked.
 """
 
 from __future__ import annotations
@@ -126,11 +127,7 @@ def disconnect() -> None:
 
 def status() -> dict:
     tok = secrets.get_json("google_token") or {}
-    ends = None
-    if tok.get("signed_in_at"):  # a Cloud project in "Testing" mode: Google ends the sign-in after 7 days
-        ends = datetime.fromtimestamp(tok["signed_in_at"]) + timedelta(days=7)
-    return {"connected": bool(tok), "account": tok.get("email", ""), "client": bool(client()),
-            "expires": ends.strftime("%Y-%m-%d %H:%M") if ends else None}
+    return {"connected": bool(tok), "account": tok.get("email", ""), "client": bool(client()), "expires": None}
 
 
 # ---- reading ---------------------------------------------------------------------------------------
